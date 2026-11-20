@@ -46,5 +46,13 @@
     "githubUrl": "https://github.com/tdk67/music-analyzer",
     "liveUrl": "https://song-blueprint-tdeak67.netlify.app",
     "showOnSite": true
+  },
+  {
+    "id": "decision-model-audio",
+    "title": "Song Analyser (Gemini Decision-1)",
+    "description": "Self-hosted BYOK song analyser scoring 211 instruments/genres + BPM per 5-second clip against Google's non-autoregressive gemini-decision-1 Decision Model in zero-output-token forward passes, with live per-second SSE dashboard sync.",
+    "githubUrl": "https://github.com/tdk67/decision-model-audio",
+    "liveUrl": "https://decision-audio.taskmind-ai.com",
+    "showOnSite": true
   }
 ]
