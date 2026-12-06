@@ -38,8 +38,8 @@
           Browser storage (<code>localStorage</code>) is used strictly locally on your device only for:
         </p>
         <ul>
-          <li>Client-side chat rate-limit timestamps and short-term conversation context when using the portfolio chat widget.</li>
-          <li>Optional user-supplied API keys (BYOK) when you choose to configure the Open Agentic Web browser assistant.</li>
+          <li>Client-side chat rate-limit timestamps and short-term conversation context when using the chat widget.</li>
+          <li>Optional user-supplied API keys (BYOK) when you choose to configure BYOK in the chat popup's Settings (⚙) panel.</li>
         </ul>
       </section>
 
@@ -55,22 +55,22 @@
       </section>
 
       <section class="card">
-        <h2>4. AI Chat Assistant &amp; Browser-Native BYOK Runtime</h2>
+        <h2>4. AI Chat Widget &amp; Optional BYOK Settings</h2>
         <ul>
           <li>
-            <strong>Site Proxy Chat (<code>/api/chat</code>):</strong> When you submit a prompt in the floating chat
-            widget, the message and recent conversation window are transmitted via our server-side proxy to
-            <strong>Google Ireland Limited / Google LLC (Google Gemini API)</strong> solely to generate the reply (Art. 6(1)(b) / Art. 6(1)(f)
-            GDPR). Third-country transfers to the United States rely on
-            <strong>EU-U.S. Data Privacy Framework &amp; EU Standard Contractual Clauses (Art. 44 ff. GDPR)</strong>. The proxy holds an ephemeral in-memory per-IP rate
-            limit and daily counter (automatically evicted) and does not store chat transcripts persistently. Please do
-            not enter sensitive personal data into the chat.
+            <strong>Default Site Proxy Chat (<code>/api/chat</code>):</strong> When you submit a prompt in the chat
+            widget without BYOK enabled, the message and recent conversation window are transmitted via our server-side
+            proxy to <strong>Google Ireland Limited / Google LLC (Google Gemini API)</strong> solely to generate the reply (Art. 6(1)(b) /
+            Art. 6(1)(f) GDPR). Third-country transfers to the United States rely on
+            <strong>EU-U.S. Data Privacy Framework &amp; EU Standard Contractual Clauses (Art. 44 ff. GDPR)</strong>. Prompts are processed under Google&#39;s Gemini API Terms of Service; visitors should not enter sensitive personal data into the chat. The proxy keeps
+            only an ephemeral in-memory per-IP rate limit and daily counter (automatically evicted) and does not store
+            chat transcripts persistently.
           </li>
           <li>
-            <strong>Browser-Native BYOK Assistant (<code>#assistant</code>):</strong> If you enter your own API key
-            (Otari, OpenRouter, Google AI Studio, OpenAI, Anthropic, or a custom HTTPS endpoint), your key is stored
-            only in your browser's <code>localStorage</code> and sent directly from your browser to the provider you
-            selected. It is never transmitted to <code>tdeak67.com</code> servers.
+            <strong>Optional BYOK Mode (Chat Popup ⚙ Settings):</strong> If you enable Bring Your Own Key inside the
+            chat popup settings (Otari, OpenRouter, OpenAI, Custom OpenAI-compatible), your API key is stored solely in your browser's
+            <code>localStorage</code> and sent directly from your browser to the provider endpoint you selected. It is
+            never transmitted to <code>tdeak67.com</code> servers.
           </li>
         </ul>
       </section>

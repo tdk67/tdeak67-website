@@ -74,7 +74,7 @@ export function registerActions(actions) {
     name: "navigate_to_section",
     description:
       "Scroll the page smoothly to a specific portfolio section: about, projects, experience, skills, or credentials.",
-    effect: "write",
+    effect: "read",
     inputSchema: {
       type: "object",
       required: ["section"],

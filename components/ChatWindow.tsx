@@ -190,7 +190,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                           li: ({ ...props }) => <li className="pl-1" {...props} />,
                           p: ({ ...props }) => <p className="mb-2 last:mb-0" {...props} />,
                           h1: ({ children, ...props }) => <h1 className="font-bold text-lg mb-2" {...props}>{children}</h1>,
-                          h2: ({ children, ...props }) => <h2 className="font-bold text-md mb-2" {...props}>{children}</h2>,
+                          h2: ({ children, ...props }) => <h2 className="font-bold text-base mb-2" {...props}>{children}</h2>,
                           strong: ({ ...props }) => <strong className="font-bold text-ink" {...props} />,
                           a: ({ href, ...props }) => {
                             const isSafe = href && !href.toLowerCase().startsWith('javascript:');
@@ -225,23 +225,23 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               </div>
             ))}
             {toolStatus && (
-              <p className="text-xs text-muted italic px-1" aria-hidden="true">
+              <p role="status" aria-live="polite" className="text-xs text-muted italic px-1">
                 {toolStatus}
               </p>
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Area: readOnly while streaming preserves keyboard focus */}
+          {/* Input Area: readOnly during streaming/rate-limit preserves keyboard focus */}
           <form onSubmit={onSubmit} className="p-3 bg-paper-hi border-t border-rule flex-shrink-0">
             <div className="relative">
               <input
                 ref={chatInputRef}
                 type="text"
-                maxLength={appConfig.chatClient.maxPromptChars}
+                maxLength={appConfig.chatLimits.maxPromptChars}
                 aria-label="Message input for AI Assistant"
                 aria-busy={isLoading}
-                className="w-full pl-4 pr-10 py-2.5 bg-paper-2 rounded-full text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent transition-colors placeholder-muted disabled:opacity-60 read-only:opacity-75 border border-rule"
+                className="w-full pl-4 pr-10 py-2.5 bg-paper-2 rounded-full text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent transition-colors placeholder-muted read-only:opacity-75 border border-rule"
                 placeholder={
                   secondsLeft > 0
                     ? `Rate limit: wait ${secondsLeft}s...`
@@ -251,8 +251,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 }
                 value={inputValue}
                 onChange={(e) => onInputChange(e.target.value)}
-                readOnly={isLoading}
-                disabled={secondsLeft > 0}
+                readOnly={isLoading || secondsLeft > 0}
               />
               <button
                 type="submit"

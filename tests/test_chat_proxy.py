@@ -17,7 +17,9 @@ import chat_proxy  # noqa: E402
 
 
 def _make_test_config(**overrides) -> dict:
-    base = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))["proxy"]
+    raw = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+    base = dict(raw["proxy"])
+    base["chatLimits"] = dict(raw["chatLimits"])
     base.update(overrides)
     return base
 
@@ -45,11 +47,11 @@ def test_missing_api_key_returns_503():
         assert resp.status_code == 503
 
 
-def test_origin_enforcement():
+def test_origin_and_deep_referer_enforcement():
     transport = httpx.MockTransport(
         lambda req: httpx.Response(
             200,
-            text='data: {"candidates":[{"content":{"parts":[{"text":"Hi"}]}}]}\n\ndata: [DONE]\n',
+            text='data: {"candidates":[{"content":{"parts":[{"text":"Hi"},{"text":" there"}]}}]}\n\ndata: [DONE]\n',
         )
     )
     app = chat_proxy.create_app(
@@ -72,15 +74,26 @@ def test_origin_enforcement():
             json={"message": "Hello"},
         )
         assert good.status_code == 200
-        assert good.text == "Hi"
+        assert good.text == "Hi there"
+
+        deep_referer = client.post(
+            "/v1/chat",
+            headers={"Referer": "https://tdeak67.com/impressum.html"},
+            json={"message": "Hello"},
+        )
+        assert deep_referer.status_code == 200
+        assert deep_referer.text == "Hi there"
 
 
 def test_malformed_payloads_return_400_not_500():
     cfg = _make_test_config()
-    cfg["rateLimit"] = {
-        **cfg["rateLimit"],
+    cfg["chatLimits"] = {
+        **cfg["chatLimits"],
         "burstMax": 20,
         "sustainedMax": 20,
+    }
+    cfg["rateLimit"] = {
+        **cfg["rateLimit"],
         "perIpDailyCap": 50,
     }
     app = chat_proxy.create_app(
@@ -97,7 +110,7 @@ def test_malformed_payloads_return_400_not_500():
         assert client.post("/v1/chat", json={"message": "ok", "conversation": ["bad"]}).status_code == 400
 
 
-def test_upstream_error_does_not_leak_raw_body():
+def test_upstream_error_returns_502_and_does_not_leak_raw_body():
     transport = httpx.MockTransport(
         lambda req: httpx.Response(403, text="SECRET_UPSTREAM_INTERNAL_DETAILS_XYZ")
     )
@@ -109,9 +122,9 @@ def test_upstream_error_does_not_leak_raw_body():
     )
     with TestClient(app) as client:
         resp = client.post("/v1/chat", json={"message": "Hello"})
-        assert resp.status_code == 200
+        assert resp.status_code == 502
         assert "SECRET_UPSTREAM_INTERNAL_DETAILS_XYZ" not in resp.text
-        assert "AI service returned an error" in resp.text
+        assert app.state.concurrency_sem._value == _make_test_config()["globalLimits"]["maxConcurrentRequests"]
 
 
 def test_rate_limiter_evicts_expired_and_caps_ips():
@@ -168,12 +181,10 @@ async def test_per_ip_daily_cap_and_80_percent_warning(caplog):
     with caplog.at_level(logging.WARNING, logger="tdeak67.chat_proxy"):
         assert (await limiter.check_and_consume("1.1.1.1"))[0] is True
         assert (await limiter.check_and_consume("1.1.1.1"))[0] is True
-        # IP1 hits per-IP daily cap without exhausting global daily quota (5)
         ok, _, reason = await limiter.check_and_consume("1.1.1.1")
         assert ok is False
         assert "per-IP daily quota" in reason
 
-        # IP2 can still make requests and triggers 80% global threshold warning once (4/5)
         assert (await limiter.check_and_consume("2.2.2.2"))[0] is True
         assert (await limiter.check_and_consume("2.2.2.2"))[0] is True
         assert (await limiter.check_and_consume("3.3.3.3"))[0] is True
@@ -183,7 +194,7 @@ async def test_per_ip_daily_cap_and_80_percent_warning(caplog):
 
 
 @pytest.mark.asyncio
-async def test_concurrency_overload_returns_503():
+async def test_concurrency_overload_returns_503_and_early_disconnect_releases_semaphore():
     started = asyncio.Event()
     release = asyncio.Event()
 
@@ -214,6 +225,12 @@ async def test_concurrency_overload_returns_503():
             release.set()
             first = await first_task
             assert first.status_code == 200
+            assert app.state.concurrency_sem._value == 1
+
+            # Simulate closing stream immediately without reading body
+            async with client.stream("POST", "/v1/chat", json={"message": "abort-early"}) as sresp:
+                assert sresp.status_code == 200
+            assert app.state.concurrency_sem._value == 1
 
 
 @pytest.mark.asyncio

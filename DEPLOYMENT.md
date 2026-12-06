@@ -12,6 +12,7 @@ Copy [deploy/nginx-tdeak67.com.conf](deploy/nginx-tdeak67.com.conf) to `/etc/ngi
 ```bash
 sudo cp deploy/nginx-tdeak67.com.conf /etc/nginx/sites-available/tdeak67.com
 sudo nginx -t && sudo systemctl reload nginx
+sudo certbot renew --dry-run
 ```
 
 ## Rebuild & Redeploy Static Site (Multi-Stage Docker)

@@ -182,6 +182,26 @@ export function rankAndCapModels(rawIds: string[]): ModelOption[] {
   return picked.map((id) => ({ id, label: id }));
 }
 
+export function validateRouterUrl(
+  config: Pick<ByokConfig, 'provider' | 'baseUrl' | 'apiKey'>
+): string {
+  const effective = resolveEffectiveBaseUrl(config);
+  if (!effective) {
+    throw new Error('Please enter a Base URL for your OpenAI-compatible router.');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(effective);
+  } catch {
+    throw new Error('Base URL must be a valid https:// URL.');
+  }
+  const isLoopback = ['localhost', '127.0.0.1'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !isLoopback) {
+    throw new Error('Base URL must use https://.');
+  }
+  return effective;
+}
+
 export async function validateAndFetchTopModels(
   config: Pick<ByokConfig, 'provider' | 'baseUrl' | 'apiKey'>
 ): Promise<KeyValidationResult> {
@@ -190,7 +210,16 @@ export async function validateAndFetchTopModels(
     return { valid: false, message: 'Please enter an API key first.', models: [] };
   }
 
-  const base = resolveEffectiveBaseUrl(config);
+  let base: string;
+  try {
+    base = validateRouterUrl(config);
+  } catch (err) {
+    return {
+      valid: false,
+      message: err instanceof Error ? err.message : 'Invalid Base URL.',
+      models: [],
+    };
+  }
   const headers: Record<string, string> = {
     Authorization: `Bearer ${key}`,
   };
@@ -248,6 +277,10 @@ interface RuntimeTurnEvent {
 }
 
 interface RuntimeEngine {
+  onConsent: ((info: { peerOrigin?: string }) => Promise<string>) | null;
+  onLinkRequired: (() => Promise<string | null>) | null;
+  top?: { base?: string; network?: { name?: string; findFrontMan?: () => string } };
+  actions?: { catalog?: (arg: { base?: string; network?: string }) => Array<{ name: string }> };
   loadTop: () => Promise<unknown>;
   streamTurn: (userText: string) => AsyncIterable<RuntimeTurnEvent>;
 }
@@ -260,8 +293,11 @@ export function resetByokEngine(): void {
   cachedEngine = null;
 }
 
-async function getOrCreateEngine(config: ByokConfig): Promise<RuntimeEngine> {
-  const effectiveBase = resolveEffectiveBaseUrl(config);
+async function getOrCreateEngine(
+  config: ByokConfig,
+  onStatus?: (statusText: string) => void
+): Promise<RuntimeEngine> {
+  const effectiveBase = validateRouterUrl(config);
   const effectiveModel = config.model.trim();
   const effectiveKey = config.apiKey.trim();
   const cacheKey = `${effectiveBase}::${effectiveModel}::${effectiveKey}`;
@@ -286,8 +322,26 @@ async function getOrCreateEngine(config: ByokConfig): Promise<RuntimeEngine> {
     modelOverride: effectiveModel,
   });
 
+  // Fail closed on unapproved cross-origin peers or unresolved links in headless mode
+  engine.onConsent = async ({ peerOrigin }) => {
+    onStatus?.(`Declined external peer request to ${peerOrigin || 'unknown origin'}.`);
+    return 'decline';
+  };
+  engine.onLinkRequired = async () => null;
+
   await engine.loadTop();
-  (window as unknown as { __nsweb?: unknown }).__nsweb = { engine, trace };
+
+  // Expose strictly read-only, non-secret metadata (never expose engine, trace, or visitor key)
+  const netName = engine.top?.network?.name || '';
+  const frontMan = engine.top?.network?.findFrontMan?.() || '';
+  const actionNames = (
+    engine.actions?.catalog?.({ base: engine.top?.base, network: netName }) || []
+  ).map((a) => a.name);
+  (window as unknown as { __tdeakAgentMeta?: unknown }).__tdeakAgentMeta = Object.freeze({
+    networkName: netName,
+    frontMan,
+    actionNames: Object.freeze(actionNames),
+  });
 
   cachedEngine = engine;
   cachedEngineKey = cacheKey;
@@ -307,7 +361,7 @@ export async function* streamMessageWithByok(
     throw new Error('BYOK is enabled, but no API key is set in Settings.');
   }
 
-  const engine = await getOrCreateEngine(config);
+  const engine = await getOrCreateEngine(config, onStatus);
   let streamedAny = false;
 
   try {

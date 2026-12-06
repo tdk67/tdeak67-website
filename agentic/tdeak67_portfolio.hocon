@@ -1,7 +1,7 @@
 # Tamas Deak Portfolio assistant. Source of truth for public/tdeak67_portfolio.network.json.
 #
 # Build and check:
-#   node scripts/build_network.mjs --check
+#   node scripts/build-network.mjs --check
 {
     "metadata": {
         "description": "Ask about Tamas Deak's background, AI & backend engineering experience, skills, certifications, and live AI projects, or get direct links to his LinkedIn and Portfolio.",

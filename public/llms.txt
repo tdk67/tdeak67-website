@@ -9,6 +9,13 @@ Senior Solution Consultant with 30 years of software engineering experience, inc
 - Experience: 30 years in software engineering (23+ years at LHS/Ericsson)
 - Featured Projects: 7 (4 live deployments)
 
+## For AI Agents
+- Structured facts (bio, experience, skills, certifications): fetch https://tdeak67.com/profile-data.json
+- Featured projects and source links: fetch https://tdeak67.com/projects.json
+- Open Agentic Web manifest & two-agent network: https://tdeak67.com/agent-manifest.json and https://tdeak67.com/tdeak67_portfolio.network.json (requires a visitor BYOK router/key; there is no publisher-funded public agent endpoint)
+- `/api/chat` is a rate-limited browser chat widget endpoint and not a general agent API.
+- Preferred contact path for human outreach: LinkedIn (https://www.linkedin.com/in/tdeak67) or email (t_deak@hotmail.com).
+
 ## Contact & Profiles
 - Website: https://tdeak67.com
 - LinkedIn: https://www.linkedin.com/in/tdeak67
@@ -20,7 +27,7 @@ Senior Solution Consultant with 30 years of software engineering experience, inc
 - Agent Manifest (Profile 0.3): https://tdeak67.com/agent-manifest.json
 - Two-Agent Network Definition: https://tdeak67.com/tdeak67_portfolio.network.json
 - Linked Networks Registry: https://tdeak67.com/links.json
-- Action Bridge: https://tdeak67.com/bridge/action-bridge.html
+- Action Bridge (for external peer sites): https://tdeak67.com/bridge/action-bridge.html
 - Structured Profile JSON: https://tdeak67.com/profile-data.json
 - Structured Projects JSON: https://tdeak67.com/projects.json
 
@@ -30,13 +37,35 @@ Senior Solution Consultant with 30 years of software engineering experience, inc
 - Frameworks & Tools: Spring Boot, REST, SOAP, XML, Git, Docker
 - Databases & Systems: PostgreSQL, Oracle DB, Linux, Unix, Windows
 
-## Experience Summary
-- AI Engineer at FlyRank AI (Jul 2026 – Sep 2026) — Remote
-- Software Engineer Backend at DERTOUR Group (Feb 2026 – Jul 2026) — Frankfurt Rhine-Main Metropolitan Area · Remote
+## Experience
+- AI Engineer Internship [Internship] at FlyRank AI (Jul 2026 – Sep 2026) — Remote
+  - Completed Backend AI Engineering and AI Fluency internship programs focusing on hands-on assignments in LLM applications, AI agents, and workflow automation.
+  - Participated in technical webinars and mentoring sessions on AI engineering and software development.
+
+- Senior Backend Engineer [Full-time] at DERTOUR Group (Feb 2026 – Jul 2026) — Germany · Remote
+  - Contributed to the backend maintenance of a travel e-commerce platform.
+  - Collaborated with product and frontend teams in a fully remote Agile/SCRUM environment.
+  - Tech stack: Kotlin, Spring Boot, REST APIs, PostgreSQL DB, AWS, Kubernetes.
+
 - Career Break - AI Upskilling at Independent Learning (Apr 2025 – Feb 2026)
-- Senior Solution Consultant at LHS / Ericsson (Oct 2001 – Apr 2025) — Germany
-- Software Developer at SEMA Group Telecom (Jan 2000 – Oct 2001)
-- Software Developer at Lufthansa Systems Hungaria (Feb 1996 – Dec 1999)
+  - Focused on structured learning in applied AI and automation.
+  - Built hands-on projects related to prompt design, RAG pipelines, multimodal AI, and agent-based workflows.
+
+- Senior Solution Consultant [Full-time] at LHS / Ericsson (Nov 2001 – Apr 2025) — Germany
+  - Initial employment with LHS Telecommunications GmbH, acquired by Ericsson.
+  - Automated Testing / Tech Lead (Apr 2023 – Apr 2025 & Aug 2019 – Sep 2020): Led a technical team developing and migrating data-driven automated tests for CBEV (Charging and Billing Evolved) and BSCS using Python, Robot Framework, and ESSVT; introduced prototype AI-assisted test-case ideas.
+  - ECA (Ericsson Customer Acceptance) / Blockchain Backend (Jul 2021 – Mar 2023): Developed backend acceptance automation and validation flows as part of a specialized Scrum team using Kotlin, Spring Boot, PostgreSQL, and Corda R3.
+  - Senior Consultant – BSCS Consultancy & Performance Tuning (Sep 2019 – Jul 2021): Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan) and resolved complex performance bottlenecks in Ericsson Billing applications.
+  - Senior Consultant – Customer & Production Support (Apr 2018 – Jul 2019): Expert go-live support and critical production troubleshooting for Java-based customer care and rule-based finance modules.
+  - T-Mobile USA On-site & Remote Support (2014 – Mar 2018): Delivered key technical support and deep BSCS expertise during major billing modernization, collaborating with international teams in Brazil and India.
+  - R&D Senior Developer (Jan 2011 – Dec 2013): Scrum development of BSSF customer care server and Microsoft Dynamics CRM plug-in using Java, C#, JavaScript, and REST; completed a 3-month knowledge-transfer and mentoring assignment in Chennai, India.
+  - Software / Senior Developer at LHS/Ericsson (Nov 2001 – Jan 2011): Designed and implemented BSCS billing features across major releases, improved multi-threaded components, and built web service interfaces using C/C++, Java, XML, CORBA, and Oracle DB.
+
+- Software Developer [Full-time] at SEMA Group Telecom (Jan 2000 – Oct 2001) — Germany
+  - Software development for the telecom sector.
+
+- Software Developer [Full-time] at Lufthansa Systems Hungaria (Feb 1996 – Dec 1999) — Hungary
+  - Early-career software development.
 
 ## Certifications
 - AI Fluency — FlyRank AI (Sep 2026) [ID: FR-D11-71486-98F63]: Completed the AI Fluency Internship Program (Jul 2026 – Sep 2026).

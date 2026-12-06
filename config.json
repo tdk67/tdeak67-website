@@ -15,24 +15,25 @@
       "hostingProvider": "Self-managed Virtual Private Server (EU / Germany)",
       "logRetentionDays": 14,
       "aiProcessor": "Google Ireland Limited / Google LLC (Google Gemini API)",
-      "aiTransferBasis": "EU-U.S. Data Privacy Framework & EU Standard Contractual Clauses (Art. 44 ff. GDPR)"
+      "aiTransferBasis": "EU-U.S. Data Privacy Framework & EU Standard Contractual Clauses (Art. 44 ff. GDPR)",
+      "geminiTierNote": "Prompts are processed under Google's Gemini API Terms of Service; visitors should not enter sensitive personal data into the chat."
     }
+  },
+  "chatLimits": {
+    "maxPromptChars": 1500,
+    "maxContextMessages": 8,
+    "maxStoredContextMessages": 12,
+    "burstMax": 3,
+    "burstWindowSeconds": 10,
+    "sustainedMax": 10,
+    "sustainedWindowSeconds": 180
   },
   "chatClient": {
     "endpoint": "/api/chat",
-    "providerLabel": "Powered by Gemini (Site Proxy)",
-    "maxPromptChars": 1500,
-    "recentContextLimit": 8,
-    "burstLimit": {
-      "maxMessages": 3,
-      "windowSeconds": 10
-    },
-    "sustainedLimit": {
-      "maxMessages": 10,
-      "windowSeconds": 180
-    }
+    "providerLabel": "Powered by Gemini (Site Proxy)"
   },
   "proxy": {
+    "bindHost": "127.0.0.1",
     "allowedOrigins": [
       "https://tdeak67.com",
       "https://www.tdeak67.com",
@@ -42,15 +43,9 @@
     "geminiApiBaseUrl": "https://generativelanguage.googleapis.com/v1beta/models",
     "defaultReferer": "https://tdeak67.com/",
     "defaultPort": 8020,
-    "maxPromptChars": 1500,
-    "maxContextMessages": 8,
     "temperature": 0.7,
     "systemPromptFile": "system_prompt.txt",
     "rateLimit": {
-      "burstMax": 3,
-      "burstWindowSeconds": 10,
-      "sustainedMax": 10,
-      "sustainedWindowSeconds": 180,
       "perIpDailyCap": 30,
       "bucketTtlSeconds": 600,
       "maxTrackedIps": 10000
@@ -123,7 +118,7 @@
       },
       "custom": {
         "label": "Custom OpenAI-compatible",
-        "baseUrl": "https://api.otari.ai/api/v1",
+        "baseUrl": "",
         "defaultModel": "deepseek-v4-flash"
       }
     }

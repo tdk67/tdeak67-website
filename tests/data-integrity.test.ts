@@ -28,6 +28,8 @@ describe('Source data & derived artifact invariants', () => {
     expect(data.profile.githubUrl).toBe('https://github.com/tdk67');
     expect(data.profile.linkedinUrl).toMatch(/^https:\/\/www\.linkedin\.com\//);
     expect(data.profile.portfolioUrl).toMatch(/^https:\/\//);
+    expect(data.profile.primaryEmployerLabel).toBeTruthy();
+    expect(data.profile.areaServedLabel).toBeTruthy();
     expect(data.profile.address?.street).toBeTruthy();
     expect(data.profile.address?.postalCode).toMatch(/^\d{5}$/);
 
@@ -72,7 +74,8 @@ describe('Source data & derived artifact invariants', () => {
     }
   });
 
-  it('llms.txt, system_prompt.txt, and legal pages contain zero unverified claims or Google Fonts links', () => {
+  it('llms.txt, system_prompt.txt, and legal pages are accurate, complete, and consistent with config.json', () => {
+    const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
     const llms = fs.readFileSync(path.join(ROOT, 'public', 'llms.txt'), 'utf8');
     const prompt = fs.readFileSync(path.join(ROOT, 'server', 'system_prompt.txt'), 'utf8');
     const impressum = fs.readFileSync(path.join(ROOT, 'public', 'impressum.html'), 'utf8');
@@ -83,15 +86,27 @@ describe('Source data & derived artifact invariants', () => {
       expect(prompt.toLowerCase()).not.toContain(term);
     }
 
+    // llms.txt includes internship clarity, agent guidance, and senior LHS/Ericsson achievements
+    expect(llms).toContain('Internship');
+    expect(llms).toContain('## For AI Agents');
+    expect(llms).toContain('CBEV');
+    expect(llms).toContain('Corda R3');
+    expect(llms).toContain('T-Mobile USA');
     expect(llms).toContain('/agent-manifest.json');
     expect(llms).toContain('/profile-data.json');
     expect(llms).toContain('/projects.json');
     expect(llms).toContain('/tdeak67_portfolio.network.json');
 
+    // Privacy policy matches current chat-popup BYOK architecture (no stale #assistant / Anthropic)
     expect(impressum).toContain('Dietzenbach');
     expect(datenschutz).toContain('Google Gemini API');
     expect(datenschutz).toContain('self-hosted');
     expect(datenschutz).not.toContain('fonts.googleapis.com');
+    expect(datenschutz).not.toContain('#assistant');
+    expect(datenschutz).not.toContain('Anthropic');
+    for (const provider of Object.values(config.byok.providers) as Array<{ label: string }>) {
+      expect(datenschutz).toContain(provider.label);
+    }
   });
 
   it('agent-manifest.json does not contain template flight-booking sample query', () => {

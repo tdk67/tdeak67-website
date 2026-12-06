@@ -88,6 +88,7 @@ const ByokSettingsPanel: React.FC<ByokSettingsPanelProps> = ({
           <input
             id="byok-base-url"
             type="url"
+            placeholder="https://api.example.com/v1"
             value={draftConfig.baseUrl}
             onChange={(e) => onChangeDraft({ ...draftConfig, baseUrl: e.target.value })}
             className="w-full px-3 py-2 rounded-lg bg-paper-hi border border-rule text-xs font-mono text-ink focus:outline-none focus:ring-2 focus:ring-accent"

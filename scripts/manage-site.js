@@ -19,6 +19,7 @@ function loadEnv() {
       const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
       if (match) {
         const key = match[1];
+        if (key in process.env) continue; // Existing process environment always wins
         let val = match[2] || '';
         if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
           val = val.substring(1, val.length - 1);
@@ -221,6 +222,7 @@ Commands:
                          --title "Project Name"
                          --desc "Project description"
                          --live "https://..."
+                         --link-type "live|post" (optional; defaults to "live" unless LinkedIn URL)
                          --github "https://github.com/..." (optional)
                          --badge "Label" (optional)
                          --highlight (optional: highlights badge)
@@ -404,6 +406,7 @@ async function handleProjectAdd(options) {
   let description = '';
   let githubUrl = null;
   let liveUrl = '';
+  let linkType = '';
   let badgeLabel = '';
   let badgeHighlight = false;
   let showOnSite = true;
@@ -419,6 +422,8 @@ async function handleProjectAdd(options) {
       githubUrl = url === 'null' || url === '' ? null : url;
     } else if (opt === '--live') {
       liveUrl = options[++i] || '';
+    } else if (opt === '--link-type') {
+      linkType = options[++i] || '';
     } else if (opt === '--badge') {
       badgeLabel = options[++i] || '';
     } else if (opt === '--highlight') {
@@ -431,7 +436,13 @@ async function handleProjectAdd(options) {
   if (!title || !description || !liveUrl) {
     console.error('❌ Error: Missing required options.');
     console.log('Required flags: --title "..." --desc "..." --live "..."');
-    console.log('Optional flags: --github "..." --badge "..." --highlight --hidden');
+    console.log('Optional flags: --link-type "live|post" --github "..." --badge "..." --highlight --hidden');
+    process.exit(1);
+  }
+
+  const resolvedLinkType = linkType || (liveUrl.includes('linkedin.com') ? 'post' : 'live');
+  if (resolvedLinkType !== 'live' && resolvedLinkType !== 'post') {
+    console.error(`❌ Error: Invalid --link-type "${resolvedLinkType}". Must be "live" or "post".`);
     process.exit(1);
   }
 
@@ -448,13 +459,17 @@ async function handleProjectAdd(options) {
     description,
     githubUrl,
     liveUrl,
-    linkType: liveUrl.includes('linkedin.com') ? 'post' : 'live',
+    linkType: resolvedLinkType,
     ...(badgeLabel ? { badge: { label: badgeLabel, highlight: badgeHighlight } } : {}),
     showOnSite,
   };
 
-  projects.push(newProject);
-  writeJsonAtomic(PROJECTS_FILE, projects);
+  const nextProjects = [...projects, newProject];
+  const config = loadConfig();
+  const profile = readJson(PROFILE_FILE);
+  buildAllDerived(profile, nextProjects, config);
+
+  writeJsonAtomic(PROJECTS_FILE, nextProjects);
   generateDerived();
   console.log(`🎉 Successfully added project: "${title}" (ID: ${id})`);
 }
@@ -468,25 +483,36 @@ function handleProjectRemove(id) {
     process.exit(1);
   }
 
-  const removed = projects.splice(index, 1);
-  writeJsonAtomic(PROJECTS_FILE, projects);
+  const nextProjects = projects.slice();
+  const removed = nextProjects.splice(index, 1);
+  const config = loadConfig();
+  const profile = readJson(PROFILE_FILE);
+  buildAllDerived(profile, nextProjects, config);
+
+  writeJsonAtomic(PROJECTS_FILE, nextProjects);
   generateDerived();
   console.log(`🎉 Successfully removed project: "${removed[0].title}" (ID: ${id})`);
 }
 
 function handleProjectToggle(id) {
   const projects = readJson(PROJECTS_FILE);
-  const project = projects.find((p) => p.id === id);
+  const index = projects.findIndex((p) => p.id === id);
 
-  if (!project) {
+  if (index === -1) {
     console.error(`❌ Error: Project with ID "${id}" not found.`);
     process.exit(1);
   }
 
-  project.showOnSite = !project.showOnSite;
-  writeJsonAtomic(PROJECTS_FILE, projects);
+  const nextProjects = projects.map((p, idx) =>
+    idx === index ? { ...p, showOnSite: !p.showOnSite } : p
+  );
+  const config = loadConfig();
+  const profile = readJson(PROFILE_FILE);
+  buildAllDerived(profile, nextProjects, config);
+
+  writeJsonAtomic(PROJECTS_FILE, nextProjects);
   generateDerived();
-  console.log(`🎉 Project "${project.title}" visibility toggled to: ${project.showOnSite ? 'VISIBLE' : 'HIDDEN'}`);
+  console.log(`🎉 Project "${nextProjects[index].title}" visibility toggled to: ${nextProjects[index].showOnSite ? 'VISIBLE' : 'HIDDEN'}`);
 }
 
 main();

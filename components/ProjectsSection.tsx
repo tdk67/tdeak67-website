@@ -42,7 +42,7 @@ const ProjectsSection: React.FC = () => {
         {/* Tilted Specimen Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {PROJECTS.map((project, idx) => {
-            const tiltClass = idx % 3 === 0 ? 'transform -rotate-1' : idx % 3 === 1 ? 'transform rotate-1' : 'transform -rotate-0.5';
+            const tiltClass = idx % 3 === 0 ? 'transform -rotate-1' : idx % 3 === 1 ? 'transform rotate-1' : 'transform -rotate-[0.5deg]';
             const badge = project.badge;
             const isPost = project.linkType === 'post';
 

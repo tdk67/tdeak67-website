@@ -165,7 +165,7 @@ const ChatWidget: React.FC = () => {
     if (!inputValue.trim() || isLoading || secondsLeft > 0) return;
 
     const isByokActive = byokConfig.enabled && Boolean(byokConfig.apiKey.trim());
-    const userText = inputValue.trim().slice(0, appConfig.chatClient.maxPromptChars);
+    const userText = inputValue.trim().slice(0, appConfig.chatLimits.maxPromptChars);
     const rateCheck = tryConsume();
     if (!rateCheck.allowed) {
       const label = rateCheck.reason === 'burst' ? 'Spam Protection' : 'Rate Limit Exceeded';
@@ -195,10 +195,6 @@ const ChatWidget: React.FC = () => {
         ? streamMessageWithByok(userText, byokConfig, setToolStatus)
         : sendMessageToGemini(userText);
 
-      if (!isByokActive) {
-        rememberMessage('user', userText);
-      }
-
       let fullResponse = '';
       let hasResponse = false;
 
@@ -208,23 +204,23 @@ const ChatWidget: React.FC = () => {
         updateLastMessage({ text: fullResponse, isStreaming: true });
       }
 
-      if (!isByokActive && fullResponse.trim()) {
-        rememberMessage('model', fullResponse.trim());
-      }
-
-      if (!hasResponse) {
-        const fallback = 'The chat assistant is temporarily unavailable. Please try again later.';
+      if (!hasResponse || !fullResponse.trim()) {
+        const fallback = 'The chat assistant returned an empty response. Please try again.';
         updateLastMessage({ text: fallback, isStreaming: false });
         setAnnouncement(fallback);
       } else {
+        if (!isByokActive) {
+          rememberMessage('user', userText);
+          rememberMessage('model', fullResponse.trim());
+        }
         updateLastMessage({ isStreaming: false });
         setAnnouncement(`Assistant replied: ${fullResponse.trim().slice(0, 180)}`);
       }
     } catch (error) {
       console.error(error);
       const errText =
-        isByokActive && error instanceof Error
-          ? `⚠️ BYOK error: ${error.message}`
+        error instanceof Error
+          ? `⚠️ ${isByokActive ? 'BYOK error: ' : ''}${error.message}`
           : 'Sorry, something went wrong. Please try again.';
       updateLastMessage({ text: errText, isStreaming: false });
       setAnnouncement(errText);

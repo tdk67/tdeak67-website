@@ -25,8 +25,10 @@ All content and runtime settings flow from three single-source-of-truth files (`
         │         └── BYOK (⚙ Settings): services/byokService.ts ──▶ /runtime/index.js (headless Engine)
         │                   ├── agentic/tdeak67_portfolio.hocon ──▶ public/tdeak67_portfolio.network.json
         │                   ├── public/site-actions.js ──▶ public/portfolio-store.js ──▶ JSON data
-        │                   ├── public/bridge/action-bridge.html + bridge-actions.js (cross-origin iframe)
         │                   └── Visitor BYOK router (Otari / OpenRouter / OpenAI / custom HTTPS)
+        │
+        └──▶ External Peer Sites (optional CORS bridge):
+                  └── public/bridge/action-bridge.html + bridge-actions.js (cross-origin iframe)
 ```
 
 See [docs/architecture.md](docs/architecture.md) for full details on security boundaries, CSP headers, and Open Agentic Web conformance.
@@ -37,10 +39,10 @@ See [docs/architecture.md](docs/architecture.md) for full details on security bo
 
 - **Single Source of Truth**: Profile, experiences, skills, and certifications live in `public/profile-data.json`; projects live in `public/projects.json`; site URLs, legal metadata, client/proxy/CLI parameters live in `config.json`.
 - **Auto-Synced Agent, Legal & SEO Artifacts**: `npm run prebuild` validates and generates `public/llms.txt`, `server/system_prompt.txt`, `public/impressum.html`, `public/datenschutz.html`, `public/robots.txt`, and `public/sitemap.xml`, validates `public/tdeak67_portfolio.network.json`, and `vite.config.ts` injects Schema.org JSON-LD, meta tags, and a full `<noscript>` fallback into `dist/index.html` with zero silent fallbacks.
-- **Two-Agent Open Agentic Web Runtime (Headless inside `ChatWidget`)**: Enabling BYOK in the chat popup's **⚙ Settings** panel validates your key, ranks provider models (`config.json` `byok`), and executes `portfolio_concierge` → `evidence_specialist` headlessly via `/runtime/index.js`, grounded in `public/site-actions.js` and `public/bridge/action-bridge.html` with zero duplicated tool logic.
-- **Hardened Server-Side Chat Proxy (`server/chat_proxy.py`)**: Holds the Gemini API key in `.env`, pools connections via a shared `httpx.AsyncClient`, enforces CORS/Origin rules for browser callers, applies a TTL-evicting per-IP token bucket + per-IP daily cap (`30/day`) + global daily quota (`500/day` with 80% warning logs), and returns HTTP `503` immediately when concurrency capacity is full. Non-browser callers that omit `Origin` are gated by nginx `limit_req`, per-IP limits, and the global quota.
-- **Privacy, Self-Hosted Fonts & German Legal Compliance**: Self-hosts all 4 `@fontsource` font families (zero requests to `fonts.googleapis.com`), loads no Google Analytics or tracking cookies, and generates `/impressum.html` (§ 5 DDG) and `/datenschutz.html` (GDPR / DSGVO, naming hosting, log retention, and Google Gemini API Art. 44 ff. transfer basis).
-- **Accessibility & Dark Mode**: WCAG 2.1 AA checked with Playwright + axe-core in both light and dark modes, persistent dark chrome surfaces, keyboard focus retention during chat streaming, and `prefers-reduced-motion` support.
+- **Two-Agent Open Agentic Web Runtime (Headless BYOK-Only inside `ChatWidget`)**: Enabling BYOK in the chat popup's **⚙ Settings** panel validates your key, ranks provider models (`config.json` `byok`), and executes `portfolio_concierge` → `evidence_specialist` headlessly via `/runtime/index.js`, grounded directly in `public/site-actions.js` (zero duplicated tool logic). Note: the declarative network requires a visitor BYOK key (no publisher-funded default router for the network); `/bridge/action-bridge.html` is published separately for external peer agentic sites.
+- **Hardened Server-Side Chat Proxy (`server/chat_proxy.py`)**: Holds the Gemini API key in `.env`, pools connections via a shared `httpx.AsyncClient`, enforces CORS/Origin rules for browser callers, applies a TTL-evicting per-IP token bucket + per-IP daily cap (`30/day`) + global daily quota (`500/day` with 80% warning logs), returns HTTP `502` on upstream failures (without leaking error bodies) and HTTP `503` immediately when concurrency capacity is full (released cleanly via `BackgroundTask`). Accepted trade-off: the single-process in-memory limiter resets on restart, and 17 distinct IPs reaching 30 req/day can exhaust the 500/day global quota.
+- **Privacy, Self-Hosted Fonts & German Legal Compliance**: Self-hosts Latin/Latin-Ext subsets of all 4 `@fontsource` font families (zero requests to `fonts.googleapis.com`), loads no Google Analytics or tracking cookies, and generates `/impressum.html` (§ 5 DDG) and `/datenschutz.html` (GDPR / DSGVO, naming hosting, log retention, BYOK popup providers, and Google Gemini API Art. 44 ff. transfer basis).
+- **Accessibility & Dark Mode**: WCAG 2.1 AA checked with Playwright + axe-core in both light and dark modes across the main page, chat conversation view, BYOK settings panel, and legal pages, with persistent dark chrome surfaces, keyboard focus retention during streaming/rate-limit, and `prefers-reduced-motion` support.
 
 ---
 

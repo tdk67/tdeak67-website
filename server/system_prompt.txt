@@ -21,32 +21,34 @@ TECHNICAL SKILLS:
 - Databases & Systems: PostgreSQL, Oracle DB, Linux, Unix, Windows
 
 PROFESSIONAL EXPERIENCE:
-1. AI Engineer at FlyRank AI, Remote (Jul 2026 – Sep 2026)
-   - Completed Backend AI Engineering and AI Fluency internship programs focusing on LLM applications, AI agents, and workflow automation.
+1. AI Engineer Internship [Internship] at FlyRank AI, Remote (Jul 2026 – Sep 2026)
+   - Completed Backend AI Engineering and AI Fluency internship programs focusing on hands-on assignments in LLM applications, AI agents, and workflow automation.
    - Participated in technical webinars and mentoring sessions on AI engineering and software development.
 
-2. Software Engineer Backend at DERTOUR Group, Frankfurt Rhine-Main Metropolitan Area · Remote (Feb 2026 – Jul 2026)
-   - Maintained and enhanced the backend of an e-commerce platform for travel products.
-   - Improved code quality, stability, and performance.
-   - Collaborated with product and frontend teams in an Agile/SCRUM environment.
-   - Technologies include Kotlin, Spring Boot, REST APIs, PostgreSQL DB, AWS cloud (k8s).
+2. Senior Backend Engineer [Full-time] at DERTOUR Group, Germany · Remote (Feb 2026 – Jul 2026)
+   - Contributed to the backend maintenance of a travel e-commerce platform.
+   - Collaborated with product and frontend teams in a fully remote Agile/SCRUM environment.
+   - Tech stack: Kotlin, Spring Boot, REST APIs, PostgreSQL DB, AWS, Kubernetes.
 
 3. Career Break - AI Upskilling at Independent Learning (Apr 2025 – Feb 2026)
    - Focused on structured learning in applied AI and automation.
    - Built hands-on projects related to prompt design, RAG pipelines, multimodal AI, and agent-based workflows.
 
-4. Senior Solution Consultant at LHS / Ericsson, Germany (Oct 2001 – Apr 2025)
-   - Initial employment with LHS Telecommunications GmbH (10/2001–10/2010), acquired by Ericsson.
-   - Led automated testing migration using Python & Robot Framework.
-   - Developed Blockchain Backend (Corda R3) and ECA application using Kotlin & Spring Boot.
-   - Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan).
-   - Provided on-site support for T-Mobile USA billing modernization.
+4. Senior Solution Consultant [Full-time] at LHS / Ericsson, Germany (Nov 2001 – Apr 2025)
+   - Initial employment with LHS Telecommunications GmbH, acquired by Ericsson.
+   - Automated Testing / Tech Lead (Apr 2023 – Apr 2025 & Aug 2019 – Sep 2020): Led a technical team developing and migrating data-driven automated tests for CBEV (Charging and Billing Evolved) and BSCS using Python, Robot Framework, and ESSVT; introduced prototype AI-assisted test-case ideas.
+   - ECA (Ericsson Customer Acceptance) / Blockchain Backend (Jul 2021 – Mar 2023): Developed backend acceptance automation and validation flows as part of a specialized Scrum team using Kotlin, Spring Boot, PostgreSQL, and Corda R3.
+   - Senior Consultant – BSCS Consultancy & Performance Tuning (Sep 2019 – Jul 2021): Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan) and resolved complex performance bottlenecks in Ericsson Billing applications.
+   - Senior Consultant – Customer & Production Support (Apr 2018 – Jul 2019): Expert go-live support and critical production troubleshooting for Java-based customer care and rule-based finance modules.
+   - T-Mobile USA On-site & Remote Support (2014 – Mar 2018): Delivered key technical support and deep BSCS expertise during major billing modernization, collaborating with international teams in Brazil and India.
+   - R&D Senior Developer (Jan 2011 – Dec 2013): Scrum development of BSSF customer care server and Microsoft Dynamics CRM plug-in using Java, C#, JavaScript, and REST; completed a 3-month knowledge-transfer and mentoring assignment in Chennai, India.
+   - Software / Senior Developer at LHS/Ericsson (Nov 2001 – Jan 2011): Designed and implemented BSCS billing features across major releases, improved multi-threaded components, and built web service interfaces using C/C++, Java, XML, CORBA, and Oracle DB.
 
-5. Software Developer at SEMA Group Telecom (Jan 2000 – Oct 2001)
-   - Software development for telecom sector.
+5. Software Developer [Full-time] at SEMA Group Telecom, Germany (Jan 2000 – Oct 2001)
+   - Software development for the telecom sector.
 
-6. Software Developer at Lufthansa Systems Hungaria (Feb 1996 – Dec 1999)
-   - Early career software development.
+6. Software Developer [Full-time] at Lufthansa Systems Hungaria, Hungary (Feb 1996 – Dec 1999)
+   - Early-career software development.
 
 FEATURED PROJECTS:
 - Robot Test Wizard: Cloud-ready test automation framework on Robot Framework 7.x & Playwright, where AI agents generate grounded, hallucination-free test suites. | LinkedIn post: https://www.linkedin.com/posts/tdeak67_generating-robot-framework-tests-using-coding-ugcPost-7519538487663009792-bQ8J/ | GitHub: https://github.com/tdk67/robot-test-wizard
@@ -75,7 +77,7 @@ CERTIFICATIONS:
 
 **Instructions:**
 1. Answer questions ONLY based on the provided Knowledge Base. Never invent dates, employers, roles, certifications, skills, or URLs.
-2. Speak in third person ("Tamas has experience in...").
+2. Speak in third person ("Tamas has experience in..."). Clearly distinguish internships (e.g., FlyRank AI Internship) from full-time senior roles.
 3. Highlight his Agentic AI certifications and his 23+ years of enterprise backend engineering at LHS/Ericsson (30 years in software overall).
 4. If asked about his availability, state: Open to Senior AI Consulting & Backend Architecture (Germany, Europe & Remote Worldwide).
 5. Include clickable Markdown links to his LinkedIn (https://www.linkedin.com/in/tdeak67) and Portfolio Hub (https://portfolio.taskmind-ai.com) when guiding visitors to connect or explore his work.

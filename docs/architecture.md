@@ -23,14 +23,15 @@
    - No visitor API key required.
    - Browser posts `{ message, conversation }` to `/api/chat`.
    - Host nginx enforces `limit_req` (`6r/m`, `burst=3`), then proxies to `127.0.0.1:8020/v1/chat`.
-   - `chat_proxy.py` validates payload structure, checks browser `Origin`/`Referer` when present, applies a TTL-evicting per-IP token bucket + per-IP daily quota (`30/day`) + global daily quota (`500/day`, logging a warning once at 80%), acquires the concurrency semaphore up front (returning HTTP `503` if busy), and streams Gemini SSE chunks through a shared `httpx.AsyncClient`.
+   - `chat_proxy.py` validates payload structure, checks browser `Origin`/`Referer` (comparing parsed origins so deep pages like `/impressum.html` pass), applies a TTL-evicting per-IP token bucket + per-IP daily quota (`30/day`) + global daily quota (`500/day`, logging a warning once at 80%), acquires the concurrency semaphore up front (returning HTTP `503` if busy, released deterministically via Starlette `BackgroundTask`), returns HTTP `502` on upstream pre-stream errors, and streams multi-part Gemini SSE chunks through a shared `httpx.AsyncClient`. Accepted trade-off: single-process in-memory rate limits reset on restart, and 17 IPs × 30 req/day can exhaust the 500/day global quota.
 
-2. **Open Agentic Web Two-Agent Runtime (Headless in `ChatWidget` BYOK Mode)**:
-   - Triggered inside the floating `ChatWidget` popup when the visitor enables BYOK in **⚙ Settings** (`components/ByokSettingsPanel.tsx` + `services/byokService.ts`).
+2. **Open Agentic Web Two-Agent Runtime (Headless BYOK-Only in `ChatWidget`)**:
+   - Triggered inside the floating `ChatWidget` popup when the visitor enables BYOK in **⚙ Settings** (`components/ByokSettingsPanel.tsx` + `services/byokService.ts`). There is no publisher-funded default router for the Neuro SAN network (BYOK-only conformance under MVP Spec §4).
    - Validates the visitor's API key (including OpenRouter `/auth/key` and Otari `otk_v1_eu_` EU gateway routing) and ranks top provider models via `config.json` `byok` rules.
-   - Dynamically imports `Engine` and `TraceBus` from `/runtime/index.js`, loads `public/agent-manifest.json` and `public/tdeak67_portfolio.network.json`, and streams `portfolio_concierge` → `evidence_specialist` grounded in `public/site-actions.js` (`get_profile_summary`, `list_projects`, `get_experience_and_skills`, `get_contact_and_links`, `navigate_to_section`) with zero duplicated tool implementations.
-   - Visitor BYOK keys are stored only in browser `localStorage` and sent directly to the visitor's chosen router (`Otari`, `OpenRouter`, `OpenAI`, or a custom HTTPS OpenAI-compatible endpoint).
+   - Dynamically imports `Engine` and `TraceBus` from `/runtime/index.js`, attaches fail-closed headless hooks (`onConsent` declines external peers, `onLinkRequired` returns `null`), loads `public/agent-manifest.json` and `public/tdeak67_portfolio.network.json`, and streams `portfolio_concierge` → `evidence_specialist` grounded directly in `public/site-actions.js` (`get_profile_summary`, `list_projects`, `get_experience_and_skills`, `get_contact_and_links`, `navigate_to_section`) with zero duplicated tool implementations.
+   - Visitor BYOK keys are stored only in browser `localStorage` and sent directly to the visitor's chosen router (`Otari`, `OpenRouter`, `OpenAI`, or a custom HTTPS OpenAI-compatible endpoint). Nothing exposes `engine`, `trace`, or `byokKey` on `window`.
    - Both agents declare empty `allow.to_downstream.sly_data` and `allow.to_upstream.sly_data` lists (deny-by-default private context).
+   - `public/bridge/action-bridge.html` is published separately with `frame-ancestors *` for external peer agentic sites (not used by the headless same-origin runner).
 
 ---
 

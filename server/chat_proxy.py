@@ -1,7 +1,7 @@
 """Secure Gemini proxy for tdeak67.com AI chat.
 
-All operational parameters live in ../config.json ("proxy" section), while
-sensitive credentials (API_KEY / GEMINI_API_KEY) live in the environment.
+Operational parameters live in ../config.json ("proxy" and "chatLimits" sections),
+while sensitive credentials (API_KEY / GEMINI_API_KEY) live in the environment.
 """
 
 from __future__ import annotations
@@ -16,8 +16,10 @@ from pathlib import Path
 import sys
 import time
 from typing import Any, Callable
+from urllib.parse import urlparse
 
 import httpx
+from starlette.background import BackgroundTask
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,36 +34,49 @@ if not logger.handlers:
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR.parent / "config.json"
+STREAM_ERROR_SENTINEL = "\n__CHAT_PROXY_ERROR__"
 
 
 def load_proxy_config(config_path: Path = CONFIG_PATH) -> dict[str, Any]:
-    """Load and validate required proxy settings from config.json (fail fast)."""
+    """Load and validate required proxy + shared chatLimits settings from config.json."""
     if not config_path.is_file():
         raise RuntimeError(f"Missing required config file: {config_path}")
     raw = json.loads(config_path.read_text(encoding="utf-8"))
     proxy = raw.get("proxy")
+    limits = raw.get("chatLimits")
     if not isinstance(proxy, dict):
         raise RuntimeError("config.json is missing required 'proxy' section.")
+    if not isinstance(limits, dict):
+        raise RuntimeError("config.json is missing required 'chatLimits' section.")
 
-    required_keys = (
+    for key in (
+        "bindHost",
         "allowedOrigins",
         "defaultModel",
         "geminiApiBaseUrl",
         "defaultReferer",
         "defaultPort",
-        "maxPromptChars",
-        "maxContextMessages",
         "temperature",
         "systemPromptFile",
         "rateLimit",
         "globalLimits",
         "timeoutsSeconds",
-    )
-    for key in required_keys:
+    ):
         if key not in proxy:
             raise RuntimeError(f"config.json proxy section is missing required key: {key}")
 
-    for sub_key in ("burstMax", "burstWindowSeconds", "sustainedMax", "sustainedWindowSeconds", "perIpDailyCap", "bucketTtlSeconds", "maxTrackedIps"):
+    for key in (
+        "maxPromptChars",
+        "maxContextMessages",
+        "burstMax",
+        "burstWindowSeconds",
+        "sustainedMax",
+        "sustainedWindowSeconds",
+    ):
+        if key not in limits:
+            raise RuntimeError(f"config.json chatLimits section is missing required key: {key}")
+
+    for sub_key in ("perIpDailyCap", "bucketTtlSeconds", "maxTrackedIps"):
         if sub_key not in proxy["rateLimit"]:
             raise RuntimeError(f"config.json proxy.rateLimit is missing required key: {sub_key}")
 
@@ -69,7 +84,9 @@ def load_proxy_config(config_path: Path = CONFIG_PATH) -> dict[str, Any]:
         if sub_key not in proxy["globalLimits"]:
             raise RuntimeError(f"config.json proxy.globalLimits is missing required key: {sub_key}")
 
-    return proxy
+    merged = dict(proxy)
+    merged["chatLimits"] = dict(limits)
+    return merged
 
 
 def load_system_instruction(prompt_path: Path) -> str:
@@ -83,6 +100,17 @@ def load_system_instruction(prompt_path: Path) -> str:
     if not text:
         raise RuntimeError(f"System prompt file is empty: {prompt_path}")
     return text
+
+
+def _extract_origin(header_value: str) -> str:
+    """Normalize an Origin or Referer header to its scheme://host[:port] origin."""
+    raw = (header_value or "").strip()
+    if not raw:
+        return ""
+    parsed = urlparse(raw)
+    if parsed.scheme and parsed.netloc:
+        return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+    return raw.rstrip("/").lower()
 
 
 class RateLimiter:
@@ -213,6 +241,7 @@ def create_app(
     rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
     cfg = proxy_config if proxy_config is not None else load_proxy_config()
+    limits = cfg["chatLimits"]
     resolved_api_key = (
         api_key
         if api_key is not None
@@ -232,10 +261,10 @@ def create_app(
     public_base = (os.environ.get("PUBLIC_BASE_URL") or "").strip()
     if public_base:
         allowed_origins.add(public_base)
-    normalized_origins = {o.rstrip("/") for o in allowed_origins if o}
+    normalized_origins = {_extract_origin(o) for o in allowed_origins if o}
 
-    max_prompt_chars = int(cfg["maxPromptChars"])
-    max_context_messages = int(cfg["maxContextMessages"])
+    max_prompt_chars = int(limits["maxPromptChars"])
+    max_context_messages = int(limits["maxContextMessages"])
     temperature = float(cfg["temperature"])
 
     rl_cfg = cfg["rateLimit"]
@@ -243,10 +272,10 @@ def create_app(
     to_cfg = cfg["timeoutsSeconds"]
 
     limiter = rate_limiter or RateLimiter(
-        burst_max=int(rl_cfg["burstMax"]),
-        burst_window_s=int(rl_cfg["burstWindowSeconds"]),
-        sustained_max=int(rl_cfg["sustainedMax"]),
-        sustained_window_s=int(rl_cfg["sustainedWindowSeconds"]),
+        burst_max=int(limits["burstMax"]),
+        burst_window_s=int(limits["burstWindowSeconds"]),
+        sustained_max=int(limits["sustainedMax"]),
+        sustained_window_s=int(limits["sustainedWindowSeconds"]),
         per_ip_daily_cap=int(rl_cfg["perIpDailyCap"]),
         ttl_s=int(rl_cfg["bucketTtlSeconds"]),
         max_tracked_ips=int(rl_cfg["maxTrackedIps"]),
@@ -280,6 +309,7 @@ def create_app(
         lifespan=lifespan,
     )
     application.state.rate_limiter = limiter
+    application.state.concurrency_sem = concurrency_sem
 
     application.add_middleware(
         CORSMiddleware,
@@ -289,10 +319,10 @@ def create_app(
     )
 
     def _check_origin(request: Request) -> bool:
-        origin = request.headers.get("origin") or request.headers.get("referer") or ""
-        if not origin:
+        raw_header = request.headers.get("origin") or request.headers.get("referer") or ""
+        if not raw_header:
             return True
-        return origin.rstrip("/") in normalized_origins
+        return _extract_origin(raw_header) in normalized_origins
 
     @application.post("/v1/chat")
     async def chat(request: Request):
@@ -365,44 +395,78 @@ def create_app(
         except TimeoutError:
             raise HTTPException(status_code=503, detail="chat service busy, please retry")
 
+        released = False
+        stream_closed = False
         client: httpx.AsyncClient = request.app.state.http_client
+        stream_cm = client.stream("POST", gemini_url, json=payload, headers=headers)
+
+        def release_once() -> None:
+            nonlocal released
+            if not released:
+                released = True
+                concurrency_sem.release()
+
+        async def close_stream_once() -> None:
+            nonlocal stream_closed
+            if not stream_closed:
+                stream_closed = True
+                try:
+                    await stream_cm.__aexit__(None, None, None)
+                except Exception:  # noqa: BLE001
+                    pass
+
+        async def cleanup_once() -> None:
+            await close_stream_once()
+            release_once()
+
+        try:
+            resp = await stream_cm.__aenter__()
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("Upstream connection failed: %s", type(exc).__name__)
+            release_once()
+            raise HTTPException(status_code=502, detail="AI service unreachable")
+
+        if resp.status_code != 200:
+            detail = await resp.aread()
+            logger.error(
+                "Upstream Gemini HTTP %s: %s",
+                resp.status_code,
+                detail[:300].decode(errors="replace"),
+            )
+            await cleanup_once()
+            raise HTTPException(status_code=502, detail="AI service returned an error")
 
         async def gen():
             try:
-                async with client.stream("POST", gemini_url, json=payload, headers=headers) as resp:
-                    if resp.status_code != 200:
-                        detail = await resp.aread()
-                        logger.error(
-                            "Upstream Gemini HTTP %s: %s",
-                            resp.status_code,
-                            detail[:300].decode(errors="replace"),
-                        )
-                        yield "⚠️ The AI service returned an error. Please try again later."
-                        return
-                    async for line in resp.aiter_lines():
-                        if line.startswith("data: "):
-                            data = line[6:]
-                            if data.strip() == "[DONE]":
-                                break
-                            try:
-                                obj = json.loads(data)
-                                text = obj["candidates"][0]["content"]["parts"][0].get("text", "")
-                                if text:
-                                    yield text
-                            except (json.JSONDecodeError, KeyError, IndexError, AttributeError, TypeError) as exc:
-                                logger.warning("Skipped malformed SSE chunk: %s", type(exc).__name__)
-                                continue
+                async for line in resp.aiter_lines():
+                    if line.startswith("data: "):
+                        data = line[6:]
+                        if data.strip() == "[DONE]":
+                            break
+                        try:
+                            obj = json.loads(data)
+                            parts = obj["candidates"][0]["content"]["parts"]
+                            text = "".join(
+                                part.get("text", "")
+                                for part in parts
+                                if isinstance(part, dict)
+                            )
+                            if text:
+                                yield text
+                        except (json.JSONDecodeError, KeyError, IndexError, AttributeError, TypeError) as exc:
+                            logger.warning("Skipped malformed SSE chunk: %s", type(exc).__name__)
+                            continue
             except Exception as exc:  # noqa: BLE001
-                logger.exception("Upstream streaming failed: %s", type(exc).__name__)
-                yield "⚠️ Unable to reach the AI service right now. Please try again later."
+                logger.exception("Upstream streaming interrupted: %s", type(exc).__name__)
+                yield STREAM_ERROR_SENTINEL
             finally:
-                concurrency_sem.release()
+                await cleanup_once()
 
-        try:
-            return StreamingResponse(gen(), media_type="text/plain")
-        except Exception:
-            concurrency_sem.release()
-            raise
+        return StreamingResponse(
+            gen(),
+            media_type="text/plain",
+            background=BackgroundTask(cleanup_once),
+        )
 
     @application.get("/health")
     async def health():
@@ -420,4 +484,5 @@ if __name__ == "__main__":
         logger.critical("Missing API_KEY / GEMINI_API_KEY in environment; refusing to start.")
         sys.exit(1)
     port = int(os.environ.get("PROXY_PORT") or cfg["defaultPort"])
-    uvicorn.run(app, host="127.0.0.1", port=port, workers=1)
+    host = str(cfg["bindHost"])
+    uvicorn.run(app, host=host, port=port, workers=1)

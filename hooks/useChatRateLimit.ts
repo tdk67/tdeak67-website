@@ -15,6 +15,15 @@ export interface RateLimitEvaluation {
 
 const STORAGE_KEY = 'tdeak_chat_timestamps';
 
+const DEFAULT_BURST: RateLimitRule = {
+  maxMessages: appConfig.chatLimits.burstMax,
+  windowSeconds: appConfig.chatLimits.burstWindowSeconds,
+};
+const DEFAULT_SUSTAINED: RateLimitRule = {
+  maxMessages: appConfig.chatLimits.sustainedMax,
+  windowSeconds: appConfig.chatLimits.sustainedWindowSeconds,
+};
+
 /**
  * Pure sliding-window check for burst and sustained chat rate limits.
  * Exported so Vitest can test edge cases deterministically without DOM/timers.
@@ -22,8 +31,8 @@ const STORAGE_KEY = 'tdeak_chat_timestamps';
 export function evaluateRateLimit(
   timestamps: number[],
   nowMs: number,
-  burst: RateLimitRule = appConfig.chatClient.burstLimit,
-  sustained: RateLimitRule = appConfig.chatClient.sustainedLimit
+  burst: RateLimitRule = DEFAULT_BURST,
+  sustained: RateLimitRule = DEFAULT_SUSTAINED
 ): RateLimitEvaluation {
   const sustainedWindowMs = sustained.windowSeconds * 1000;
   const burstWindowMs = burst.windowSeconds * 1000;

@@ -45,6 +45,8 @@ function portfolioDataPlugin(): Plugin {
       const title = requireField(p.title, 'profile.title');
       const summary = requireField(p.summary, 'profile.summary');
       const location = requireField(p.location, 'profile.location');
+      const primaryEmployer = requireField(p.primaryEmployerLabel, 'profile.primaryEmployerLabel');
+      const areaServedLabel = requireField(p.areaServedLabel, 'profile.areaServedLabel');
       const yearsEngineering = requireField(stats.yearsEngineering, 'profile.stats.yearsEngineering');
       const yearsAtEricsson = requireField(stats.yearsAtEricsson, 'profile.stats.yearsAtEricsson');
 
@@ -62,7 +64,7 @@ function portfolioDataPlugin(): Plugin {
         (cat: { category: string; skills: string[] }) => cat.skills || []
       );
       const keywords = [name, title, location, ...allSkills].join(', ');
-      const metaDescription = `${name} is a ${title} based in ${location}, with ${yearsEngineering} years of software engineering experience (${yearsAtEricsson} years at LHS/Ericsson).`;
+      const metaDescription = `${name} is a ${title} based in ${location}, with ${yearsEngineering} years of software engineering experience (${yearsAtEricsson} years at ${primaryEmployer}).`;
 
       const personLd = {
         '@context': 'https://schema.org',
@@ -92,7 +94,7 @@ function portfolioDataPlugin(): Plugin {
         areaServed: [
           { '@type': 'State', name: requireField(addr.region, 'profile.address.region') },
           { '@type': 'Country', name: requireField(addr.country, 'profile.address.country') },
-          { '@type': 'Place', name: 'Europe & Remote Worldwide' },
+          { '@type': 'Place', name: areaServedLabel },
         ],
         serviceType: serviceTypes,
       };
@@ -145,10 +147,14 @@ function portfolioDataPlugin(): Plugin {
         .join('\n        ');
 
       const expHtml = (data.experiences || [])
-        .map(
-          (exp: { role: string; company: string; period: string; location?: string }) =>
-            `<li><strong>${escapeHtml(exp.role)}</strong> — ${escapeHtml(exp.company)} (${escapeHtml(exp.period)})${exp.location ? ` · ${escapeHtml(exp.location)}` : ''}</li>`
-        )
+        .map((exp: { role: string; company: string; period: string; employmentType?: string; location?: string; details?: string[] }) => {
+          const empType = exp.employmentType ? ` [${escapeHtml(exp.employmentType)}]` : '';
+          const loc = exp.location ? ` · ${escapeHtml(exp.location)}` : '';
+          const bullets = (exp.details || []).length
+            ? `\n          <ul>${(exp.details || []).map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`
+            : '';
+          return `<li><strong>${escapeHtml(exp.role)}</strong>${empType} — ${escapeHtml(exp.company)} (${escapeHtml(exp.period)})${loc}${bullets}</li>`;
+        })
         .join('\n        ');
 
       const certsHtml = (data.certifications || [])

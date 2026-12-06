@@ -26,7 +26,7 @@ const ExperienceSection: React.FC = () => {
 
         <div className="space-y-8">
           {EXPERIENCES.map((exp, index) => {
-            const tilt = index % 2 === 0 ? 'transform -rotate-0.5' : 'transform rotate-0.5';
+            const tilt = index % 2 === 0 ? 'transform -rotate-[0.5deg]' : 'transform rotate-[0.5deg]';
 
             return (
               <div

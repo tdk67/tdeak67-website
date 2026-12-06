@@ -54,13 +54,19 @@ export function validateSourceData(profileData, projects, config) {
     throw new Error('Invalid config.json: missing required site configuration.');
   }
   const legal = config.site.legal;
-  for (const field of ['hostingProvider', 'aiProcessor', 'aiTransferBasis']) {
+  for (const field of ['hostingProvider', 'aiProcessor', 'aiTransferBasis', 'geminiTierNote']) {
     if (!legal[field] || typeof legal[field] !== 'string') {
       throw new Error(`Invalid config.json: missing site.legal.${field}`);
     }
   }
   if (typeof legal.logRetentionDays !== 'number' || legal.logRetentionDays <= 0) {
     throw new Error('Invalid config.json: site.legal.logRetentionDays must be a positive number.');
+  }
+  if (!config?.chatLimits || typeof config.chatLimits.maxPromptChars !== 'number' || typeof config.chatLimits.maxContextMessages !== 'number') {
+    throw new Error('Invalid config.json: missing required chatLimits fields.');
+  }
+  if (!config?.byok?.providers || Object.keys(config.byok.providers).length === 0) {
+    throw new Error('Invalid config.json: missing byok.providers.');
   }
 
   if (!profileData || typeof profileData !== 'object' || !profileData.profile) {
@@ -73,6 +79,8 @@ export function validateSourceData(profileData, projects, config) {
     'heroTitlePrimary',
     'heroTitleAccent',
     'cardRole',
+    'primaryEmployerLabel',
+    'areaServedLabel',
     'location',
     'availability',
     'email',
@@ -136,8 +144,13 @@ export function renderLlmsTxt(profileData, projects, config) {
     .join('\n');
 
   const expLines = profileData.experiences
-    .map((exp) => `- ${exp.role} at ${exp.company} (${exp.period})${exp.location ? ` — ${exp.location}` : ''}`)
-    .join('\n');
+    .map((exp) => {
+      const empType = exp.employmentType ? ` [${exp.employmentType}]` : '';
+      const loc = exp.location ? ` — ${exp.location}` : '';
+      const bullets = (exp.details || []).map((d) => `  - ${d}`).join('\n');
+      return `- ${exp.role}${empType} at ${exp.company} (${exp.period})${loc}${bullets ? `\n${bullets}` : ''}`;
+    })
+    .join('\n\n');
 
   const certLines = profileData.certifications
     .map((c) => `- ${c.name} — ${c.issuer} (${c.issued})${c.id ? ` [ID: ${c.id}]` : ''}: ${c.description}`)
@@ -168,8 +181,15 @@ ${p.summary}
 ## Availability & Location
 - Location: ${p.location}
 - Availability: ${p.availability}
-- Experience: ${p.stats.yearsEngineering} years in software engineering (${p.stats.yearsAtEricsson} years at LHS/Ericsson)
+- Experience: ${p.stats.yearsEngineering} years in software engineering (${p.stats.yearsAtEricsson} years at ${p.primaryEmployerLabel})
 - Featured Projects: ${visibleProjects.length} (${liveDeployments.length} live deployments)
+
+## For AI Agents
+- Structured facts (bio, experience, skills, certifications): fetch ${baseUrl}/profile-data.json
+- Featured projects and source links: fetch ${baseUrl}/projects.json
+- Open Agentic Web manifest & two-agent network: ${baseUrl}/agent-manifest.json and ${baseUrl}/tdeak67_portfolio.network.json (requires a visitor BYOK router/key; there is no publisher-funded public agent endpoint)
+- \`/api/chat\` is a rate-limited browser chat widget endpoint and not a general agent API.
+- Preferred contact path for human outreach: LinkedIn (${p.linkedinUrl}) or email (${p.email}).
 
 ## Contact & Profiles
 - Website: ${baseUrl}
@@ -182,14 +202,14 @@ ${p.summary}
 - Agent Manifest (Profile 0.3): ${baseUrl}/agent-manifest.json
 - Two-Agent Network Definition: ${baseUrl}/tdeak67_portfolio.network.json
 - Linked Networks Registry: ${baseUrl}/links.json
-- Action Bridge: ${baseUrl}/bridge/action-bridge.html
+- Action Bridge (for external peer sites): ${baseUrl}/bridge/action-bridge.html
 - Structured Profile JSON: ${baseUrl}/profile-data.json
 - Structured Projects JSON: ${baseUrl}/projects.json
 
 ## Technical Skills
 ${skillLines}
 
-## Experience Summary
+## Experience
 ${expLines}
 
 ## Certifications
@@ -217,7 +237,8 @@ export function renderSystemPrompt(profileData, projects, config) {
 
   const expBlock = profileData.experiences
     .map((e, i) => {
-      const header = `${i + 1}. ${e.role} at ${e.company}${e.location ? `, ${e.location}` : ''} (${e.period})`;
+      const empType = e.employmentType ? ` [${e.employmentType}]` : '';
+      const header = `${i + 1}. ${e.role}${empType} at ${e.company}${e.location ? `, ${e.location}` : ''} (${e.period})`;
       const bullets = (e.details || []).map((d) => `   - ${d}`).join('\n');
       return `${header}\n${bullets}`;
     })
@@ -278,8 +299,8 @@ ${certBlock}
 
 **Instructions:**
 1. Answer questions ONLY based on the provided Knowledge Base. Never invent dates, employers, roles, certifications, skills, or URLs.
-2. Speak in third person ("Tamas has experience in...").
-3. Highlight his Agentic AI certifications and his ${p.stats.yearsAtEricsson} years of enterprise backend engineering at LHS/Ericsson (${p.stats.yearsEngineering} years in software overall).
+2. Speak in third person ("Tamas has experience in..."). Clearly distinguish internships (e.g., FlyRank AI Internship) from full-time senior roles.
+3. Highlight his Agentic AI certifications and his ${p.stats.yearsAtEricsson} years of enterprise backend engineering at ${p.primaryEmployerLabel} (${p.stats.yearsEngineering} years in software overall).
 4. If asked about his availability, state: ${p.availability}.
 5. Include clickable Markdown links to his LinkedIn (${p.linkedinUrl}) and Portfolio Hub (${p.portfolioUrl}) when guiding visitors to connect or explore his work.
 6. Format responses using concise Markdown (bold emphasis, bullet lists, and clear paragraphs).
@@ -361,6 +382,9 @@ export function renderDatenschutzHtml(profileData, config) {
   const legal = config.site.legal;
   const baseUrl = config.site.baseUrl.replace(/\/+$/, '');
   const displayHost = new URL(baseUrl).host;
+  const providerLabels = Object.values(config.byok.providers)
+    .map((item) => item.label)
+    .join(', ');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -402,8 +426,8 @@ export function renderDatenschutzHtml(profileData, config) {
           Browser storage (<code>localStorage</code>) is used strictly locally on your device only for:
         </p>
         <ul>
-          <li>Client-side chat rate-limit timestamps and short-term conversation context when using the portfolio chat widget.</li>
-          <li>Optional user-supplied API keys (BYOK) when you choose to configure the Open Agentic Web browser assistant.</li>
+          <li>Client-side chat rate-limit timestamps and short-term conversation context when using the chat widget.</li>
+          <li>Optional user-supplied API keys (BYOK) when you choose to configure BYOK in the chat popup's Settings (⚙) panel.</li>
         </ul>
       </section>
 
@@ -419,22 +443,22 @@ export function renderDatenschutzHtml(profileData, config) {
       </section>
 
       <section class="card">
-        <h2>4. AI Chat Assistant &amp; Browser-Native BYOK Runtime</h2>
+        <h2>4. AI Chat Widget &amp; Optional BYOK Settings</h2>
         <ul>
           <li>
-            <strong>Site Proxy Chat (<code>/api/chat</code>):</strong> When you submit a prompt in the floating chat
-            widget, the message and recent conversation window are transmitted via our server-side proxy to
-            <strong>${escapeHtml(legal.aiProcessor)}</strong> solely to generate the reply (Art. 6(1)(b) / Art. 6(1)(f)
-            GDPR). Third-country transfers to the United States rely on
-            <strong>${escapeHtml(legal.aiTransferBasis)}</strong>. The proxy holds an ephemeral in-memory per-IP rate
-            limit and daily counter (automatically evicted) and does not store chat transcripts persistently. Please do
-            not enter sensitive personal data into the chat.
+            <strong>Default Site Proxy Chat (<code>/api/chat</code>):</strong> When you submit a prompt in the chat
+            widget without BYOK enabled, the message and recent conversation window are transmitted via our server-side
+            proxy to <strong>${escapeHtml(legal.aiProcessor)}</strong> solely to generate the reply (Art. 6(1)(b) /
+            Art. 6(1)(f) GDPR). Third-country transfers to the United States rely on
+            <strong>${escapeHtml(legal.aiTransferBasis)}</strong>. ${escapeHtml(legal.geminiTierNote)} The proxy keeps
+            only an ephemeral in-memory per-IP rate limit and daily counter (automatically evicted) and does not store
+            chat transcripts persistently.
           </li>
           <li>
-            <strong>Browser-Native BYOK Assistant (<code>#assistant</code>):</strong> If you enter your own API key
-            (Otari, OpenRouter, Google AI Studio, OpenAI, Anthropic, or a custom HTTPS endpoint), your key is stored
-            only in your browser's <code>localStorage</code> and sent directly from your browser to the provider you
-            selected. It is never transmitted to <code>${escapeHtml(displayHost)}</code> servers.
+            <strong>Optional BYOK Mode (Chat Popup ⚙ Settings):</strong> If you enable Bring Your Own Key inside the
+            chat popup settings (${escapeHtml(providerLabels)}), your API key is stored solely in your browser's
+            <code>localStorage</code> and sent directly from your browser to the provider endpoint you selected. It is
+            never transmitted to <code>${escapeHtml(displayHost)}</code> servers.
           </li>
         </ul>
       </section>

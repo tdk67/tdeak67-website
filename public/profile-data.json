@@ -5,6 +5,8 @@
     "heroTitlePrimary": "Senior Solution Consultant",
     "heroTitleAccent": "& Agentic AI Engineer",
     "cardRole": "Senior Solution Consultant",
+    "primaryEmployerLabel": "LHS/Ericsson",
+    "areaServedLabel": "Europe & Remote Worldwide",
     "headlineBadge": "ENTERPRISE SYSTEMS ARCHITECT & AGENTIC AI",
     "heroNote": "30 years in software engineering",
     "location": "Dietzenbach, Hessen, Germany",
@@ -47,29 +49,28 @@
   },
   "experiences": [
     {
-      "role": "AI Engineer",
+      "role": "AI Engineer Internship",
       "company": "FlyRank AI",
       "period": "Jul 2026 – Sep 2026",
       "employmentType": "Internship",
       "location": "Remote",
       "highlightBadge": "Completed Internship: AI Fluency & Backend AI Engineering",
       "details": [
-        "Completed Backend AI Engineering and AI Fluency internship programs focusing on LLM applications, AI agents, and workflow automation.",
+        "Completed Backend AI Engineering and AI Fluency internship programs focusing on hands-on assignments in LLM applications, AI agents, and workflow automation.",
         "Participated in technical webinars and mentoring sessions on AI engineering and software development."
       ]
     },
     {
-      "role": "Software Engineer Backend",
+      "role": "Senior Backend Engineer",
       "company": "DERTOUR Group",
       "period": "Feb 2026 – Jul 2026",
       "employmentType": "Full-time",
-      "location": "Frankfurt Rhine-Main Metropolitan Area · Remote",
-      "highlightBadge": "Travel & e-Commerce Backend (Kotlin, Spring Boot, REST)",
+      "location": "Germany · Remote",
+      "highlightBadge": "Travel & e-Commerce Backend (Kotlin, Spring Boot, REST, AWS)",
       "details": [
-        "Maintained and enhanced the backend of an e-commerce platform for travel products.",
-        "Improved code quality, stability, and performance.",
-        "Collaborated with product and frontend teams in an Agile/SCRUM environment.",
-        "Technologies include Kotlin, Spring Boot, REST APIs, PostgreSQL DB, AWS cloud (k8s)."
+        "Contributed to the backend maintenance of a travel e-commerce platform.",
+        "Collaborated with product and frontend teams in a fully remote Agile/SCRUM environment.",
+        "Tech stack: Kotlin, Spring Boot, REST APIs, PostgreSQL DB, AWS, Kubernetes."
       ]
     },
     {
@@ -84,28 +85,36 @@
     {
       "role": "Senior Solution Consultant",
       "company": "LHS / Ericsson",
-      "period": "Oct 2001 – Apr 2025",
+      "period": "Nov 2001 – Apr 2025",
+      "employmentType": "Full-time",
       "location": "Germany",
       "highlightBadge": "23+ Years at LHS / Ericsson: Tech Lead, Billing & Automation",
       "details": [
-        "Initial employment with LHS Telecommunications GmbH (10/2001–10/2010), acquired by Ericsson.",
-        "Led automated testing migration using Python & Robot Framework.",
-        "Developed Blockchain Backend (Corda R3) and ECA application using Kotlin & Spring Boot.",
-        "Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan).",
-        "Provided on-site support for T-Mobile USA billing modernization."
+        "Initial employment with LHS Telecommunications GmbH, acquired by Ericsson.",
+        "Automated Testing / Tech Lead (Apr 2023 – Apr 2025 & Aug 2019 – Sep 2020): Led a technical team developing and migrating data-driven automated tests for CBEV (Charging and Billing Evolved) and BSCS using Python, Robot Framework, and ESSVT; introduced prototype AI-assisted test-case ideas.",
+        "ECA (Ericsson Customer Acceptance) / Blockchain Backend (Jul 2021 – Mar 2023): Developed backend acceptance automation and validation flows as part of a specialized Scrum team using Kotlin, Spring Boot, PostgreSQL, and Corda R3.",
+        "Senior Consultant – BSCS Consultancy & Performance Tuning (Sep 2019 – Jul 2021): Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan) and resolved complex performance bottlenecks in Ericsson Billing applications.",
+        "Senior Consultant – Customer & Production Support (Apr 2018 – Jul 2019): Expert go-live support and critical production troubleshooting for Java-based customer care and rule-based finance modules.",
+        "T-Mobile USA On-site & Remote Support (2014 – Mar 2018): Delivered key technical support and deep BSCS expertise during major billing modernization, collaborating with international teams in Brazil and India.",
+        "R&D Senior Developer (Jan 2011 – Dec 2013): Scrum development of BSSF customer care server and Microsoft Dynamics CRM plug-in using Java, C#, JavaScript, and REST; completed a 3-month knowledge-transfer and mentoring assignment in Chennai, India.",
+        "Software / Senior Developer at LHS/Ericsson (Nov 2001 – Jan 2011): Designed and implemented BSCS billing features across major releases, improved multi-threaded components, and built web service interfaces using C/C++, Java, XML, CORBA, and Oracle DB."
       ]
     },
     {
       "role": "Software Developer",
       "company": "SEMA Group Telecom",
       "period": "Jan 2000 – Oct 2001",
-      "details": ["Software development for telecom sector."]
+      "employmentType": "Full-time",
+      "location": "Germany",
+      "details": ["Software development for the telecom sector."]
     },
     {
       "role": "Software Developer",
       "company": "Lufthansa Systems Hungaria",
       "period": "Feb 1996 – Dec 1999",
-      "details": ["Early career software development."]
+      "employmentType": "Full-time",
+      "location": "Hungary",
+      "details": ["Early-career software development."]
     }
   ],
   "skills": [

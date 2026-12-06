@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`WCAG 2.1 AA accessibility on page and BYOK settings popup, zero remote fonts (${scheme})`, async ({ page }) => {
+  test(`WCAG 2.1 AA across main page, chat conversation, BYOK settings, and legal pages (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
 
     const externalFontRequests: string[] = [];
@@ -13,19 +13,37 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    await page.route('**/api/chat', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/plain',
+        body: 'Tamas has over 23 years at LHS/Ericsson.',
+      });
+    });
+
     await page.goto('/');
     await expect(page.locator('h1')).toBeVisible();
-    // Main page stays uncluttered: no #assistant section on main page
     await expect(page.locator('#assistant')).toHaveCount(0);
 
-    // Run axe WCAG 2.1 AA check on main page
+    // 1. Main page axe check
     const pageAxe = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(pageAxe.violations, JSON.stringify(pageAxe.violations, null, 2)).toEqual([]);
 
-    // Open ChatWidget + BYOK Settings panel and verify axe WCAG 2.1 AA inside popup
+    // 2. Chat conversation view axe check (after sending & receiving a reply)
     await page.getByRole('button', { name: 'Open AI Assistant Chat' }).click();
+    const input = page.getByLabel('Message input for AI Assistant');
+    await input.fill('Tell me about Ericsson');
+    await input.press('Enter');
+    await expect(page.locator('#chat-window')).toContainText('LHS/Ericsson');
+
+    const chatAxe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(chatAxe.violations, JSON.stringify(chatAxe.violations, null, 2)).toEqual([]);
+
+    // 3. BYOK Settings panel axe check
     await page.getByRole('button', { name: 'Open BYOK Settings' }).click();
     await expect(page.getByLabel('Enable Bring Your Own Key (BYOK)')).toBeVisible();
 
@@ -34,12 +52,31 @@ for (const scheme of ['light', 'dark'] as const) {
       .analyze();
     expect(popupAxe.violations, JSON.stringify(popupAxe.violations, null, 2)).toEqual([]);
 
+    // 4. Legal pages axe check
+    for (const legalPath of ['/impressum.html', '/datenschutz.html']) {
+      await page.goto(legalPath);
+      const legalAxe = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(legalAxe.violations, `${legalPath}: ${JSON.stringify(legalAxe.violations, null, 2)}`).toEqual([]);
+    }
+
     expect(externalFontRequests).toEqual([]);
   });
 }
 
-test('ChatWidget retains input focus during/after streaming and handles Escape cleanly', async ({ page }) => {
+test('ChatWidget retains input focus, handles Escape cleanly, and does not persist 502 errors', async ({ page }) => {
+  let failNext = true;
   await page.route('**/api/chat', async (route) => {
+    if (failNext) {
+      failNext = false;
+      await route.fulfill({
+        status: 502,
+        contentType: 'application/json',
+        body: JSON.stringify({ detail: 'AI service returned an error' }),
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: 'text/plain',
@@ -54,11 +91,23 @@ test('ChatWidget retains input focus during/after streaming and handles Escape c
   const input = page.getByLabel('Message input for AI Assistant');
   await expect(input).toBeFocused();
 
+  // First turn returns HTTP 502: error shown to user, but NOT saved to localStorage conversation history
+  await input.fill('First failing question');
+  await input.press('Enter');
+  await expect(page.locator('#chat-window')).toContainText('AI service returned an error');
+  await expect(input).toBeFocused();
+
+  const storedAfterError = await page.evaluate(() => localStorage.getItem('tdeak_chat_recent_context'));
+  expect(storedAfterError).toBeNull();
+
+  // Second turn succeeds and IS stored
   await input.fill('Tell me about Ericsson');
   await input.press('Enter');
-
   await expect(page.locator('#chat-window')).toContainText('LHS/Ericsson');
   await expect(input).toBeFocused();
+
+  const storedAfterSuccess = await page.evaluate(() => localStorage.getItem('tdeak_chat_recent_context'));
+  expect(storedAfterSuccess).toContain('LHS/Ericsson');
 
   // Escape must NOT close chat if a modal <dialog open> is present
   await page.evaluate(() => {
@@ -77,9 +126,17 @@ test('ChatWidget retains input focus during/after streaming and handles Escape c
   await expect(launcher).toBeFocused();
 });
 
-test('ChatWidget BYOK validates key, populates model list, and runs headless Open Agentic Web network', async ({ page }) => {
+test('ChatWidget BYOK validates key, delegates across two agents, isolates key, and keeps window clean', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  const authHeadersSeen: Array<{ url: string; auth: string }> = [];
+  page.on('request', (req) => {
+    const auth = req.headers()['authorization'];
+    if (auth) {
+      authHeadersSeen.push({ url: req.url(), auth });
+    }
+  });
 
   await page.route('https://api.otari.ai/api/v1/models', async (route) => {
     await route.fulfill({
@@ -95,71 +152,97 @@ test('ChatWidget BYOK validates key, populates model list, and runs headless Ope
     });
   });
 
-  let completionTurn = 0;
+  // Exercise full two-agent delegation:
+  // Step 1: portfolio_concierge calls evidence_specialist
+  // Step 2: evidence_specialist calls website_list_projects
+  // Step 3: evidence_specialist summarizes grounded projects back to portfolio_concierge
+  // Step 4: portfolio_concierge delivers final grounded reply to visitor
+  let completionStep = 0;
   await page.route('https://api.otari.ai/api/v1/chat/completions', async (route) => {
-    completionTurn++;
-    if (completionTurn === 1) {
-      // First step: front agent calls website_get_profile_summary
-      const sseToolCall = [
+    completionStep++;
+    const payload = route.request().postDataJSON() as { messages?: Array<{ role: string; content?: string }> };
+
+    const makeToolSse = (id: string, name: string, args: string) =>
+      [
         `data: ${JSON.stringify({
-          id: 'cmpl-1',
-          model: 'deepseek-v4-flash',
+          id: `cmpl-${completionStep}`,
+          model: 'gemini-3.8-flash',
           choices: [{
             index: 0,
             delta: {
               role: 'assistant',
-              tool_calls: [{
-                index: 0,
-                id: 'call_profile_1',
-                type: 'function',
-                function: { name: 'website_get_profile_summary', arguments: '{}' },
-              }],
+              tool_calls: [{ index: 0, id, type: 'function', function: { name, arguments: args } }],
             },
             finish_reason: null,
           }],
         })}`,
         `data: ${JSON.stringify({
-          id: 'cmpl-1',
-          model: 'deepseek-v4-flash',
+          id: `cmpl-${completionStep}`,
+          model: 'gemini-3.8-flash',
           choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }],
         })}`,
         'data: [DONE]',
         '',
       ].join('\n\n');
+
+    const makeTextSse = (content: string) =>
+      [
+        `data: ${JSON.stringify({
+          id: `cmpl-${completionStep}`,
+          model: 'gemini-3.8-flash',
+          choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }],
+        })}`,
+        `data: ${JSON.stringify({
+          id: `cmpl-${completionStep}`,
+          model: 'gemini-3.8-flash',
+          choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+        })}`,
+        'data: [DONE]',
+        '',
+      ].join('\n\n');
+
+    if (completionStep === 1) {
       await route.fulfill({
         status: 200,
         contentType: 'text/event-stream',
-        body: sseToolCall,
+        body: makeToolSse(
+          'call_spec_1',
+          'evidence_specialist',
+          JSON.stringify({ request: 'List Tamas projects matching audio' })
+        ),
       });
       return;
     }
 
-    // Second step: streamed grounded final reply
-    const sseReply = [
-      `data: ${JSON.stringify({
-        id: 'cmpl-2',
-        model: 'deepseek-v4-flash',
-        choices: [{
-          index: 0,
-          delta: {
-            role: 'assistant',
-            content: 'Tamas Deak is a Senior Solution Consultant & Agentic AI Engineer in Dietzenbach.',
-          },
-          finish_reason: null,
-        }],
-      })}`,
-      `data: ${JSON.stringify({
-        id: 'cmpl-2',
-        model: 'deepseek-v4-flash',
-        choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
-      })}`,
-      'data: [DONE]',
-      '',
-    ].join('\n\n');
+    if (completionStep === 2) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: makeToolSse(
+          'call_proj_1',
+          'website_list_projects',
+          JSON.stringify({ query: 'decision' })
+        ),
+      });
+      return;
+    }
+
+    if (completionStep === 3) {
+      // Verify real projects.json data reached evidence_specialist via website_list_projects
+      const toolMsg = (payload.messages || []).find((m) => m.role === 'tool');
+      expect(toolMsg?.content).toContain('decision-model-audio');
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: makeTextSse('Grounded project: Song Analyser (Gemini Decision-1) at https://decision-audio.taskmind-ai.com.'),
+      });
+      return;
+    }
+
     await route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
-      body: sseReply,
+      body: makeTextSse('Tamas built Song Analyser (Gemini Decision-1), live at https://decision-audio.taskmind-ai.com.'),
     });
   });
 
@@ -173,46 +256,42 @@ test('ChatWidget BYOK validates key, populates model list, and runs headless Ope
 
   await expect(page.getByText(/Key valid · Loaded top 3 models/)).toBeVisible();
   const modelSelect = page.getByLabel(/Model/);
-  await expect(modelSelect).toHaveValue('deepseek-v4-flash');
   await modelSelect.selectOption('gemini-3.8-flash');
 
   await page.getByRole('button', { name: 'Save & Return' }).click();
   await expect(page.locator('#chat-window')).toContainText('BYOK · gemini-3.8-flash');
 
   const input = page.getByLabel('Message input for AI Assistant');
-  await input.fill('Who is Tamas?');
+  await input.fill('What decision audio project has Tamas built?');
   await input.press('Enter');
 
-  await expect(page.locator('#chat-window')).toContainText('Senior Solution Consultant & Agentic AI Engineer in Dietzenbach');
+  await expect(page.locator('#chat-window')).toContainText('Song Analyser (Gemini Decision-1)');
   await expect(input).toBeFocused();
+  expect(completionStep).toBe(4);
 
-  // Verify the headless Open Agentic Web two-agent Engine ran and connected all 5 actions
-  const runtimeState = await page.evaluate(() => {
-    const ns = (window as unknown as {
-      __nsweb?: {
-        engine?: {
-          top?: { network?: { name?: string; findFrontMan?: () => string }; base?: string };
-          actions?: { catalog?: (arg: unknown) => Array<{ name: string }> };
-        };
-      };
-    }).__nsweb;
-    if (!ns?.engine?.top?.network) return null;
-    const actions =
-      ns.engine.actions?.catalog?.({
-        base: ns.engine.top.base,
-        network: ns.engine.top.network.name,
-      }) || [];
+  // Key isolation: Authorization header went ONLY to the selected BYOK router
+  expect(authHeadersSeen.length).toBeGreaterThan(0);
+  for (const item of authHeadersSeen) {
+    expect(item.url.startsWith('https://api.otari.ai/')).toBe(true);
+  }
+
+  // No debug engine/key handle on window; read-only metadata only
+  const globalsState = await page.evaluate(() => {
+    const w = window as unknown as {
+      __nsweb?: unknown;
+      __tdeakAgentMeta?: { networkName?: string; frontMan?: string; actionNames?: string[] };
+    };
     return {
-      networkName: ns.engine.top.network.name,
-      frontMan: ns.engine.top.network.findFrontMan?.(),
-      actionNames: actions.map((a) => a.name),
+      hasNsweb: w.__nsweb !== undefined,
+      meta: w.__tdeakAgentMeta || null,
     };
   });
 
-  expect(runtimeState).not.toBeNull();
-  expect(runtimeState!.networkName).toBe('tdeak67_portfolio');
-  expect(runtimeState!.frontMan).toBe('portfolio_concierge');
-  expect(runtimeState!.actionNames).toEqual(
+  expect(globalsState.hasNsweb).toBe(false);
+  expect(globalsState.meta).not.toBeNull();
+  expect(globalsState.meta!.networkName).toBe('tdeak67_portfolio');
+  expect(globalsState.meta!.frontMan).toBe('portfolio_concierge');
+  expect(globalsState.meta!.actionNames).toEqual(
     expect.arrayContaining([
       'get_profile_summary',
       'list_projects',
@@ -222,7 +301,7 @@ test('ChatWidget BYOK validates key, populates model list, and runs headless Ope
     ])
   );
 
-  // Cross-origin bridge check: http://localhost:4173 embeds http://127.0.0.1:4173/bridge/action-bridge.html
+  // Local bridge asset check (distinct origin)
   const bridgeCheck = await page.evaluate(async () => {
     const iframe = document.createElement('iframe');
     iframe.src = 'http://127.0.0.1:4173/bridge/action-bridge.html';
