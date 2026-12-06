@@ -358,7 +358,7 @@ const App: React.FC = () => {
             <p className="text-xs text-chrome-muted">© {new Date().getFullYear()} {PROFILE_DATA.name}.</p>
           </div>
 
-          <div className="flex justify-center">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <FlyRankBadge
               variant="banner"
               theme="dark"
@@ -368,6 +368,20 @@ const App: React.FC = () => {
               cohort={featuredBadge.cohort}
               credentialId={featuredBadge.credentialId}
             />
+            <a
+              href="https://retrofit.thecreativetoken.com/s/tdeak67.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Agent-ready score by Retrofit"
+              className="inline-flex items-center"
+            >
+              <img
+                src="https://retrofit.thecreativetoken.com/badge/tdeak67.com.svg"
+                alt="Agent-ready score by Retrofit"
+                className="h-12 w-auto"
+                loading="lazy"
+              />
+            </a>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium">
