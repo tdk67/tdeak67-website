@@ -2,4 +2,12 @@ node_modules
 .git
 .env
 .env.local
+dist
+server/.venv
+reviews
+tests
+.pytest_cache
+playwright-report
+test-results
+*.log
 *.md

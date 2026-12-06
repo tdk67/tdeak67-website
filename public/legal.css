@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fafbfd;
+  --surface: #ffffff;
+  --ink: #182032;
+  --ink-2: #3c475c;
+  --muted: #5a667c;
+  --border: #d8e0eb;
+  --accent: #1a56db;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111622;
+    --surface: #182030;
+    --ink: #eef2f9;
+    --ink-2: #c7d1e3;
+    --muted: #98a4ba;
+    --border: #2c374d;
+    --accent: #6ea3ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.65;
+}
+
+main {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+  margin-bottom: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+h1, h2 {
+  font-family: "Familjen Grotesk", system-ui, sans-serif;
+  line-height: 1.2;
+}
+
+h1 { font-size: 2rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 0.65rem; }
+p, li { color: var(--ink-2); }
+a { color: var(--accent); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

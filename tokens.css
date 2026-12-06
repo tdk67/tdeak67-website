@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
   --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
@@ -10,7 +10,7 @@
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 80px; --section-gap: 120px; --section-gap-l: 160px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
-  /* Hallmark Cobalt Theme: Cool Light Architectural Paper & Electric Cobalt Signal (Zero Orange) */
+  /* Cool Light Architectural Paper & Electric Cobalt Signal */
   --color-paper: oklch(98.6% 0.005 250);
   --color-paper-2: oklch(96.2% 0.008 252);
   --color-paper-3: oklch(93% 0.011 252);
@@ -21,7 +21,12 @@
   --color-rule: oklch(90% 0.009 252);
   --color-rule-2: oklch(83% 0.012 252);
 
-  /* Electric Cobalt Accent - Authoritative, Precision AI & Backend Signal */
+  /* Persistent dark chrome surfaces (footer & chat header) */
+  --color-chrome-bg: oklch(21% 0.028 262);
+  --color-chrome-fg: oklch(98.6% 0.005 250);
+  --color-chrome-muted: oklch(86% 0.012 252);
+
+  /* Electric Cobalt Accent */
   --color-accent: oklch(49% 0.21 258);
   --color-accent-2: oklch(68% 0.16 254);
   --color-accent-wash: oklch(95% 0.032 256);
@@ -29,7 +34,7 @@
   --color-focus: oklch(49% 0.21 258);
   --color-accent-edge: oklch(39% 0.18 260);
 
-  /* Sticky Note Accent for handwritten annotations */
+  /* Sticky / Consent Note Surface */
   --color-sticky: oklch(96.5% 0.035 88);
   --color-sticky-border: oklch(90% 0.06 88);
 
@@ -41,7 +46,7 @@
   --radius-card: 18px;
   --radius-pill: 999px;
   --rule-hair: 1px;
-  
+
   --shadow-card: 0 2px 12px -2px oklch(21% 0.028 262 / 0.08);
   --shadow-sheet: 0 16px 40px -12px oklch(21% 0.028 262 / 0.12), 0 4px 12px -2px oklch(21% 0.028 262 / 0.05);
   --shadow-key: 0 3px 0 0 var(--color-rule-2), 0 6px 12px -4px oklch(21% 0.028 262 / 0.12);
@@ -49,4 +54,37 @@
 
   --tracking-display: -0.028em;
   --display-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: oklch(16% 0.018 260);
+    --color-paper-2: oklch(20% 0.02 260);
+    --color-paper-3: oklch(25% 0.022 260);
+    --color-paper-hi: oklch(22% 0.02 260);
+    --color-ink: oklch(95% 0.008 250);
+    --color-ink-2: oklch(82% 0.012 252);
+    --color-muted: oklch(72% 0.014 254);
+    --color-rule: oklch(30% 0.02 260);
+    --color-rule-2: oklch(38% 0.022 260);
+
+    --color-chrome-bg: oklch(12% 0.02 260);
+    --color-chrome-fg: oklch(96% 0.008 250);
+    --color-chrome-muted: oklch(80% 0.012 252);
+
+    --color-accent: oklch(68% 0.18 256);
+    --color-accent-2: oklch(76% 0.14 254);
+    --color-accent-wash: oklch(26% 0.05 258);
+    --color-accent-ink: oklch(14% 0.02 260);
+    --color-focus: oklch(72% 0.18 256);
+    --color-accent-edge: oklch(52% 0.16 258);
+
+    --color-sticky: oklch(28% 0.04 88);
+    --color-sticky-border: oklch(42% 0.05 88);
+
+    --shadow-card: 0 2px 12px -2px oklch(5% 0.01 260 / 0.45);
+    --shadow-sheet: 0 16px 40px -12px oklch(5% 0.01 260 / 0.55), 0 4px 12px -2px oklch(5% 0.01 260 / 0.35);
+    --shadow-key: 0 3px 0 0 var(--color-rule-2), 0 6px 12px -4px oklch(5% 0.01 260 / 0.45);
+    --shadow-key-accent: 0 3px 0 0 var(--color-accent-edge), 0 6px 16px -4px oklch(10% 0.04 258 / 0.55);
+  }
 }

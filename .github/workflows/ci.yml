@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend-and-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint code and accessibility rules
+        run: npm run lint
+
+      - name: Verify derived files are in sync
+        run: npm run check:derived
+
+      - name: Verify Open Agentic Web network
+        run: npm run check:network
+
+      - name: Run unit and invariant tests
+        run: npm test
+
+      - name: Typecheck and build production bundle
+        run: npm run build
+
+      - name: Verify dist output hygiene
+        run: |
+          test -f dist/index.html
+          test -f dist/agent-manifest.json
+          test -f dist/tdeak67_portfolio.network.json
+          test -f dist/bridge/action-bridge.html
+          test -f dist/.well-known/nsdeploy.json
+          test -f dist/llms.txt
+          test -f dist/impressum.html
+          test -f dist/datenschutz.html
+          grep -q 'rel="alternate" type="application/json" href="/agent-manifest.json"' dist/index.html
+          if grep -qiE 'googletagmanager|fonts\.googleapis\.com|PyTorch|TensorFlow|worksFor' dist/index.html; then
+            echo "Found forbidden content in dist/index.html"
+            exit 1
+          fi
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright + axe E2E tests
+        run: npm run test:e2e
+
+  proxy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r server/requirements.txt pytest ruff
+
+      - name: Lint Python proxy and tests
+        run: ruff check server/chat_proxy.py tests/test_chat_proxy.py
+
+      - name: Run proxy pytest suite
+        run: pytest -v tests/test_chat_proxy.py

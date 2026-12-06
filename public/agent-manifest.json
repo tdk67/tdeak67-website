@@ -1,0 +1,82 @@
+{
+  "brand": "Tamas Deak Assistant",
+  "networks": [
+    {
+      "name": "tdeak67_portfolio",
+      "front_man": "portfolio_concierge",
+      "hocon": "./tdeak67_portfolio.network.json",
+      "description": "Ask about Tamas Deak's AI & backend engineering experience, skills, certifications, and live projects, or get direct links to LinkedIn and Portfolio.",
+      "tags": [
+        "agentified-website",
+        "portfolio",
+        "agentic-ai",
+        "backend-engineering"
+      ],
+      "sample_queries": [
+        "Who is Tamas Deak and what is his availability?",
+        "What AI projects has Tamas built, with GitHub and live demo links?",
+        "What is Tamas's experience with Kotlin, Spring Boot, and Agentic AI?",
+        "Is Tamas available for remote AI consulting or backend architecture work?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local read-only actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "tdeak67_portfolio",
+    "front_man": "portfolio_concierge",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1a56db"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "tdeak67_portfolio",
+        "front_man": "portfolio_concierge",
+        "aliases": [
+          "tdeak67_portfolio",
+          "portfolio_concierge"
+        ],
+        "url": "tdeak67_portfolio"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_profile_summary",
+      "list_projects",
+      "get_experience_and_skills",
+      "get_contact_and_links",
+      "navigate_to_section"
+    ]
+  }
+}

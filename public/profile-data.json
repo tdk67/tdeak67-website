@@ -1,0 +1,166 @@
+{
+  "profile": {
+    "name": "Tamas Deak",
+    "title": "Senior Solution Consultant & Agentic AI Engineer",
+    "heroTitlePrimary": "Senior Solution Consultant",
+    "heroTitleAccent": "& Agentic AI Engineer",
+    "cardRole": "Senior Solution Consultant",
+    "headlineBadge": "ENTERPRISE SYSTEMS ARCHITECT & AGENTIC AI",
+    "heroNote": "30 years in software engineering",
+    "location": "Dietzenbach, Hessen, Germany",
+    "shortLocation": "Hessen, Germany & Remote Worldwide",
+    "address": {
+      "street": "Wetzlarer Str. 4",
+      "postalCode": "63128",
+      "city": "Dietzenbach",
+      "region": "Hessen",
+      "country": "Germany",
+      "countryCode": "DE"
+    },
+    "availability": "Open to Senior AI Consulting & Backend Architecture (Germany, Europe & Remote Worldwide)",
+    "email": "t_deak@hotmail.com",
+    "linkedinUrl": "https://www.linkedin.com/in/tdeak67",
+    "portfolioUrl": "https://portfolio.taskmind-ai.com",
+    "githubUrl": "https://github.com/tdk67",
+    "summary": "Senior Solution Consultant with 30 years of software engineering experience, including over 23 years developing and optimizing complex backend systems at LHS/Ericsson. Proven expert in backend development (Kotlin, Java, Python), system integration, and performance tuning. Certified Agentic AI Engineer applying deep system engineering discipline to practical AI-driven automation.",
+    "coreStack": ["Kotlin", "Python", "Java", "Spring Boot"],
+    "aiAutomation": ["Agentic AI", "RAG pipelines", "Orchestration"],
+    "featuredBadge": {
+      "credentialId": "FR-D11-71486-98F63",
+      "firstName": "Tamas",
+      "track": "General AI Fluency",
+      "cohort": "2026"
+    },
+    "languages": [
+      { "language": "Hungarian", "proficiency": "Native" },
+      { "language": "English", "proficiency": "Fluent" },
+      { "language": "German", "proficiency": "Advanced" }
+    ],
+    "education": [
+      { "degree": "B.Sc. in Computer Science", "institution": "Eötvös University, Budapest" },
+      { "degree": "M.Sc. in Chemical Engineering", "institution": "Technical University, Budapest" }
+    ],
+    "stats": {
+      "yearsEngineering": "30",
+      "yearsAtEricsson": "23+"
+    }
+  },
+  "experiences": [
+    {
+      "role": "AI Engineer",
+      "company": "FlyRank AI",
+      "period": "Jul 2026 – Sep 2026",
+      "employmentType": "Internship",
+      "location": "Remote",
+      "highlightBadge": "Completed Internship: AI Fluency & Backend AI Engineering",
+      "details": [
+        "Completed Backend AI Engineering and AI Fluency internship programs focusing on LLM applications, AI agents, and workflow automation.",
+        "Participated in technical webinars and mentoring sessions on AI engineering and software development."
+      ]
+    },
+    {
+      "role": "Software Engineer Backend",
+      "company": "DERTOUR Group",
+      "period": "Feb 2026 – Jul 2026",
+      "employmentType": "Full-time",
+      "location": "Frankfurt Rhine-Main Metropolitan Area · Remote",
+      "highlightBadge": "Travel & e-Commerce Backend (Kotlin, Spring Boot, REST)",
+      "details": [
+        "Maintained and enhanced the backend of an e-commerce platform for travel products.",
+        "Improved code quality, stability, and performance.",
+        "Collaborated with product and frontend teams in an Agile/SCRUM environment.",
+        "Technologies include Kotlin, Spring Boot, REST APIs, PostgreSQL DB, AWS cloud (k8s)."
+      ]
+    },
+    {
+      "role": "Career Break - AI Upskilling",
+      "company": "Independent Learning",
+      "period": "Apr 2025 – Feb 2026",
+      "details": [
+        "Focused on structured learning in applied AI and automation.",
+        "Built hands-on projects related to prompt design, RAG pipelines, multimodal AI, and agent-based workflows."
+      ]
+    },
+    {
+      "role": "Senior Solution Consultant",
+      "company": "LHS / Ericsson",
+      "period": "Oct 2001 – Apr 2025",
+      "location": "Germany",
+      "highlightBadge": "23+ Years at LHS / Ericsson: Tech Lead, Billing & Automation",
+      "details": [
+        "Initial employment with LHS Telecommunications GmbH (10/2001–10/2010), acquired by Ericsson.",
+        "Led automated testing migration using Python & Robot Framework.",
+        "Developed Blockchain Backend (Corda R3) and ECA application using Kotlin & Spring Boot.",
+        "Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan).",
+        "Provided on-site support for T-Mobile USA billing modernization."
+      ]
+    },
+    {
+      "role": "Software Developer",
+      "company": "SEMA Group Telecom",
+      "period": "Jan 2000 – Oct 2001",
+      "details": ["Software development for telecom sector."]
+    },
+    {
+      "role": "Software Developer",
+      "company": "Lufthansa Systems Hungaria",
+      "period": "Feb 1996 – Dec 1999",
+      "details": ["Early career software development."]
+    }
+  ],
+  "skills": [
+    {
+      "category": "AI & Automation",
+      "skills": ["Agentic AI", "Generative AI", "Prompt Engineering", "Robot Framework", "Selenium", "LLM Orchestration"]
+    },
+    {
+      "category": "Programming",
+      "skills": ["Kotlin", "Java", "Python", "C/C++", "SQL"]
+    },
+    {
+      "category": "Frameworks & Tools",
+      "skills": ["Spring Boot", "REST", "SOAP", "XML", "Git", "Docker"]
+    },
+    {
+      "category": "Databases & Systems",
+      "skills": ["PostgreSQL", "Oracle DB", "Linux", "Unix", "Windows"]
+    }
+  ],
+  "certifications": [
+    {
+      "name": "AI Fluency",
+      "issuer": "FlyRank AI",
+      "issued": "Sep 2026",
+      "id": "FR-D11-71486-98F63",
+      "verifyUrl": "https://internship.flyrank.ai/verify?id=FR-D11-71486-98F63&first_name=Tamas",
+      "description": "Completed the AI Fluency Internship Program (Jul 2026 – Sep 2026)."
+    },
+    {
+      "name": "Backend AI Engineering",
+      "issuer": "FlyRank AI",
+      "issued": "Sep 2026",
+      "id": "FR-D11-4D4CF-AB0FB",
+      "verifyUrl": "https://internship.flyrank.ai/verify?id=FR-D11-4D4CF-AB0FB&first_name=Tamas",
+      "description": "Completed the Backend AI Engineering Internship Program (Jul 2026 – Sep 2026)."
+    },
+    {
+      "name": "AI Engineering Fellowship",
+      "issuer": "Outskill",
+      "issued": "Mar 2026",
+      "description": "6-month program covering Prompt Engineering, RAGs, Multimodal AI, and Agentic AI."
+    },
+    {
+      "name": "Agentic AI Engineer",
+      "issuer": "Edureka",
+      "issued": "Sep 2025",
+      "id": "PSCEX6LEQ",
+      "description": "Focus: Agentic AI, Generative AI, and intelligent automation using LLMs and orchestration frameworks."
+    },
+    {
+      "name": "Generative AI Mastermind",
+      "issuer": "Outskill",
+      "issued": "2025",
+      "description": "Certificate of completion for applied Generative AI workflows and prompt engineering."
+    }
+  ]
+}

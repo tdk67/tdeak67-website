@@ -19,4 +19,7 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
+# Open Agentic Web & AI Discovery
+# Agent Manifest: https://tdeak67.com/agent-manifest.json
+# LLMs Profile: https://tdeak67.com/llms.txt
 Sitemap: https://tdeak67.com/sitemap.xml

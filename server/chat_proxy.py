@@ -1,22 +1,21 @@
 """Secure Gemini proxy for tdeak67.com AI chat.
 
-The frontend no longer holds the API key. All chat requests go to this
-server-side proxy which holds the key in the environment (.env) and
-forwards to the official Gemini REST API. Streaming is preserved via SSE.
-
-Security properties:
-  - API key never leaves this server.
-  - Per-IP in-memory token bucket (burst + sustained) as a second line of
-    defence; nginx `limit_req` is the first.
-  - Origin/Host check: only accept requests whose Origin matches the site.
-  - Input length cap and single-message window (server keeps no history).
+All operational parameters live in ../config.json ("proxy" section), while
+sensitive credentials (API_KEY / GEMINI_API_KEY) live in the environment.
 """
 
+from __future__ import annotations
+
 import asyncio
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import json
+import logging
 import os
-import secrets
+from pathlib import Path
+import sys
 import time
+from typing import Any, Callable
 
 import httpx
 import uvicorn
@@ -24,152 +23,361 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-API_KEY = os.environ.get("API_KEY") or os.environ.get("GEMINI_API_KEY") or ""
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-GEMINI_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/"
-    f"{MODEL}:streamGenerateContent?alt=sse"
-)
-def _load_system_instruction() -> str:
-    """Load the same CV-backed system prompt the old client used."""
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "system_prompt.txt")
-    try:
-        with open(p, encoding="utf-8") as f:
-            return f.read().strip()
-    except OSError:
-        return os.environ.get(
-            "SYSTEM_INSTRUCTION_FALLBACK",
-            "You are Tamas Deak's portfolio AI assistant. Answer concisely about "
-            "his experience, skills, and projects. Stay factual; if unsure, say so.",
+logger = logging.getLogger("tdeak67.chat_proxy")
+if not logger.handlers:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = BASE_DIR.parent / "config.json"
+
+
+def load_proxy_config(config_path: Path = CONFIG_PATH) -> dict[str, Any]:
+    """Load and validate required proxy settings from config.json (fail fast)."""
+    if not config_path.is_file():
+        raise RuntimeError(f"Missing required config file: {config_path}")
+    raw = json.loads(config_path.read_text(encoding="utf-8"))
+    proxy = raw.get("proxy")
+    if not isinstance(proxy, dict):
+        raise RuntimeError("config.json is missing required 'proxy' section.")
+
+    required_keys = (
+        "allowedOrigins",
+        "defaultModel",
+        "geminiApiBaseUrl",
+        "defaultReferer",
+        "defaultPort",
+        "maxPromptChars",
+        "maxContextMessages",
+        "temperature",
+        "systemPromptFile",
+        "rateLimit",
+        "globalLimits",
+        "timeoutsSeconds",
+    )
+    for key in required_keys:
+        if key not in proxy:
+            raise RuntimeError(f"config.json proxy section is missing required key: {key}")
+
+    for sub_key in ("burstMax", "burstWindowSeconds", "sustainedMax", "sustainedWindowSeconds", "perIpDailyCap", "bucketTtlSeconds", "maxTrackedIps"):
+        if sub_key not in proxy["rateLimit"]:
+            raise RuntimeError(f"config.json proxy.rateLimit is missing required key: {sub_key}")
+
+    for sub_key in ("dailyRequestCap", "alertThresholdRatio", "maxConcurrentRequests"):
+        if sub_key not in proxy["globalLimits"]:
+            raise RuntimeError(f"config.json proxy.globalLimits is missing required key: {sub_key}")
+
+    return proxy
+
+
+def load_system_instruction(prompt_path: Path) -> str:
+    """Load the generated system prompt; fail fast if missing or empty."""
+    if not prompt_path.is_file():
+        raise RuntimeError(
+            f"Missing required system prompt file: {prompt_path}. "
+            "Run 'npm run generate:derived' first."
         )
+    text = prompt_path.read_text(encoding="utf-8").strip()
+    if not text:
+        raise RuntimeError(f"System prompt file is empty: {prompt_path}")
+    return text
 
 
-SYSTEM_INSTRUCTION = _load_system_instruction()
+class RateLimiter:
+    """TTL-evicting per-IP token bucket + per-IP daily quota + global daily quota."""
 
-ALLOWED_ORIGINS = {
-    "https://tdeak67.com",
-    "https://www.tdeak67.com",
-    "https://taskmind-ai.com",
-    os.environ.get("PUBLIC_BASE_URL", ""),
-}
+    def __init__(
+        self,
+        *,
+        burst_max: int,
+        burst_window_s: int,
+        sustained_max: int,
+        sustained_window_s: int,
+        per_ip_daily_cap: int,
+        ttl_s: int,
+        max_tracked_ips: int,
+        daily_request_cap: int,
+        alert_threshold_ratio: float = 0.8,
+        clock: Callable[[], float] = time.monotonic,
+        utc_day_fn: Callable[[], str] | None = None,
+    ) -> None:
+        self.burst_max = float(burst_max)
+        self.burst_rate = float(burst_max) / float(burst_window_s)
+        self.sustained_max = float(sustained_max)
+        self.sustained_rate = float(sustained_max) / float(sustained_window_s)
+        self.per_ip_daily_cap = int(per_ip_daily_cap)
+        self.ttl_s = float(ttl_s)
+        self.max_tracked_ips = int(max_tracked_ips)
+        self.daily_request_cap = int(daily_request_cap)
+        self.alert_threshold_ratio = float(alert_threshold_ratio)
+        self.clock = clock
+        self.utc_day_fn = utc_day_fn or (lambda: datetime.now(timezone.utc).strftime("%Y-%m-%d"))
 
-# The Gemini API key is referer-restricted to the live site. The proxy must
-# send a matching Referer header when calling Google, otherwise Google rejects
-# the request with 403 even though the key is valid.
-GEMINI_REFERER = os.environ.get("GEMINI_REFERER", "https://tdeak67.com/")
+        self._buckets: dict[str, dict[str, Any]] = {}
+        self._lock = asyncio.Lock()
+        self._current_day = self.utc_day_fn()
+        self._daily_count = 0
+        self._alerted_today = False
 
-MAX_PROMPT_CHARS = 3000
-MAX_CONTEXT_MESSAGES = 8
+    def _evict_stale(self, now: float) -> None:
+        expired = [ip for ip, b in self._buckets.items() if (now - b["last_seen"]) > self.ttl_s]
+        for ip in expired:
+            del self._buckets[ip]
+        while len(self._buckets) >= self.max_tracked_ips and self._buckets:
+            oldest_ip = min(self._buckets, key=lambda k: self._buckets[k]["last_seen"])
+            del self._buckets[oldest_ip]
 
-# --- Per-IP token bucket (in-process, reset on restart) ----------------------
-# Burst:  3 tokens refill every 10s  (max burst 3)
-# Sustained: 10 tokens refill every 180s (max burst 10)
-_bucket = {}          # ip -> {"tokens": float, "last": float, "kind": "burst"|"sustained"}
-_bucket_lock = asyncio.Lock()
+    async def check_and_consume(self, ip: str) -> tuple[bool, int, str]:
+        """Return (allowed, retry_after_seconds, reason)."""
+        now = self.clock()
+        today = self.utc_day_fn()
+
+        async with self._lock:
+            if today != self._current_day:
+                self._current_day = today
+                self._daily_count = 0
+                self._alerted_today = False
+
+            if self._daily_count >= self.daily_request_cap:
+                return False, 60, "daily quota reached"
+
+            self._evict_stale(now)
+
+            b = self._buckets.get(ip)
+            if b is None:
+                b = {
+                    "burst": {"t": self.burst_max, "last": now},
+                    "sust": {"t": self.sustained_max, "last": now},
+                    "day": today,
+                    "day_count": 0,
+                    "last_seen": now,
+                }
+            else:
+                b["last_seen"] = now
+                if b.get("day") != today:
+                    b["day"] = today
+                    b["day_count"] = 0
+
+            if b["day_count"] >= self.per_ip_daily_cap:
+                self._buckets[ip] = b
+                return False, 3600, "per-IP daily quota reached"
+
+            for slot_name, rate, cap in (
+                ("burst", self.burst_rate, self.burst_max),
+                ("sust", self.sustained_rate, self.sustained_max),
+            ):
+                slot = b[slot_name]
+                slot["t"] = min(cap, slot["t"] + (now - slot["last"]) * rate)
+                slot["last"] = now
+
+            if b["burst"]["t"] >= 1.0 and b["sust"]["t"] >= 1.0:
+                b["burst"]["t"] -= 1.0
+                b["sust"]["t"] -= 1.0
+                b["day_count"] += 1
+                self._buckets[ip] = b
+                self._daily_count += 1
+
+                if (
+                    not self._alerted_today
+                    and self.daily_request_cap > 0
+                    and (self._daily_count / float(self.daily_request_cap)) >= self.alert_threshold_ratio
+                ):
+                    self._alerted_today = True
+                    logger.warning(
+                        "Global chat proxy quota reached %s/%s requests for %s",
+                        self._daily_count,
+                        self.daily_request_cap,
+                        today,
+                    )
+
+                return True, 0, ""
+
+            self._buckets[ip] = b
+            wait = 0.0
+            for slot_name, rate in (("burst", self.burst_rate), ("sust", self.sustained_rate)):
+                deficit = 1.0 - b[slot_name]["t"]
+                if deficit > 0:
+                    wait = max(wait, deficit / rate)
+            retry_s = max(1, int(wait))
+            return False, retry_s, f"rate limited, retry in {retry_s}s"
 
 
-async def _check_rate_limit(ip: str) -> tuple[bool, int]:
-    """Return (allowed, seconds_to_wait). In-memory sliding token bucket."""
-    now = time.monotonic()
-    async with _bucket_lock:
-        b = _bucket.get(ip, {"burst": {"t": 3.0, "last": now}, "sust": {"t": 10.0, "last": now}})
-        for name, rate, cap in (("burst", 3.0 / 10.0, 3.0), ("sust", 10.0 / 180.0, 10.0)):
-            slot = b[name]
-            slot["t"] = min(cap, slot["t"] + (now - slot["last"]) * rate)
-            slot["last"] = now
-        # A request costs 1 sustained token and 1 burst token.
-        if b["burst"]["t"] >= 1.0 and b["sust"]["t"] >= 1.0:
-            b["burst"]["t"] -= 1.0
-            b["sust"]["t"] -= 1.0
-            _bucket[ip] = b
-            return True, 0
-        # compute wait for the limiting bucket
-        _bucket[ip] = b
-        wait = 0.0
-        for name, rate, cap in (("burst", 3.0 / 10.0, 3.0), ("sust", 10.0 / 180.0, 10.0)):
-            slot = b[name]
-            deficit = 1.0 - slot["t"]
-            if deficit > 0:
-                wait = max(wait, deficit / rate)
-        return False, max(1, int(wait))
+def create_app(
+    *,
+    proxy_config: dict[str, Any] | None = None,
+    api_key: str | None = None,
+    system_instruction: str | None = None,
+    http_transport: httpx.AsyncBaseTransport | None = None,
+    rate_limiter: RateLimiter | None = None,
+) -> FastAPI:
+    cfg = proxy_config if proxy_config is not None else load_proxy_config()
+    resolved_api_key = (
+        api_key
+        if api_key is not None
+        else (os.environ.get("API_KEY") or os.environ.get("GEMINI_API_KEY") or "").strip()
+    )
+    prompt_file = BASE_DIR / str(cfg["systemPromptFile"])
+    resolved_instruction = (
+        system_instruction if system_instruction is not None else load_system_instruction(prompt_file)
+    )
 
+    model = (os.environ.get("GEMINI_MODEL") or str(cfg["defaultModel"])).strip()
+    api_base = str(cfg["geminiApiBaseUrl"]).rstrip("/")
+    gemini_url = f"{api_base}/{model}:streamGenerateContent?alt=sse"
+    gemini_referer = (os.environ.get("GEMINI_REFERER") or str(cfg["defaultReferer"])).strip()
 
-app = FastAPI(title="tdeak67 chat proxy", docs_url=None, redoc_url=None, openapi_url=None)
+    allowed_origins = set(cfg["allowedOrigins"])
+    public_base = (os.environ.get("PUBLIC_BASE_URL") or "").strip()
+    if public_base:
+        allowed_origins.add(public_base)
+    normalized_origins = {o.rstrip("/") for o in allowed_origins if o}
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[o for o in ALLOWED_ORIGINS if o],
-    allow_methods=["POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
-)
+    max_prompt_chars = int(cfg["maxPromptChars"])
+    max_context_messages = int(cfg["maxContextMessages"])
+    temperature = float(cfg["temperature"])
 
+    rl_cfg = cfg["rateLimit"]
+    gl_cfg = cfg["globalLimits"]
+    to_cfg = cfg["timeoutsSeconds"]
 
-def _check_origin(request: Request) -> bool:
-    origin = request.headers.get("origin") or request.headers.get("referer") or ""
-    # Browsers always send Origin on cross-origin POST. Non-browser callers that
-    # omit it are subject to rate limits + the per-IP bucket, but we still allow
-    # them through (the API key stays hidden either way).
-    if not origin:
-        return True
-    return origin.rstrip("/") in {o.rstrip("/") for o in ALLOWED_ORIGINS if o}
+    limiter = rate_limiter or RateLimiter(
+        burst_max=int(rl_cfg["burstMax"]),
+        burst_window_s=int(rl_cfg["burstWindowSeconds"]),
+        sustained_max=int(rl_cfg["sustainedMax"]),
+        sustained_window_s=int(rl_cfg["sustainedWindowSeconds"]),
+        per_ip_daily_cap=int(rl_cfg["perIpDailyCap"]),
+        ttl_s=int(rl_cfg["bucketTtlSeconds"]),
+        max_tracked_ips=int(rl_cfg["maxTrackedIps"]),
+        daily_request_cap=int(gl_cfg["dailyRequestCap"]),
+        alert_threshold_ratio=float(gl_cfg["alertThresholdRatio"]),
+    )
+    concurrency_sem = asyncio.Semaphore(int(gl_cfg["maxConcurrentRequests"]))
 
-
-@app.post("/v1/chat")
-async def chat(request: Request):
-    client_ip = request.client.host if request.client else "unknown"
-    if not _check_origin(request):
-        raise HTTPException(status_code=403, detail="origin not allowed")
-
-    allowed, wait = await _check_rate_limit(client_ip)
-    if not allowed:
-        raise HTTPException(status_code=429, detail=f"rate limited, retry in {wait}s")
-
-    try:
-        body = await request.json()
-    except Exception:
-        raise HTTPException(status_code=400, detail="invalid JSON")
-
-    prompt = (body.get("message") or "").strip()
-    if not prompt:
-        raise HTTPException(status_code=400, detail="empty message")
-    if len(prompt) > MAX_PROMPT_CHARS:
-        raise HTTPException(status_code=400, detail="message too long")
-
-    conversation = body.get("conversation") or []
-    if len(conversation) > MAX_CONTEXT_MESSAGES:
-        conversation = conversation[-MAX_CONTEXT_MESSAGES:]
-
-    contents = []
-    for turn in conversation:
-        role = turn.get("role")
-        text = turn.get("text")
-        if role in ("user", "model") and isinstance(text, str) and text.strip():
-            contents.append({"role": "model" if role == "model" else "user", "parts": [{"text": text[:MAX_PROMPT_CHARS]}]})
-    contents.append({"role": "user", "parts": [{"text": prompt}]})
-
-    payload = {
-        "contents": contents,
-        "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
-        "generationConfig": {"temperature": 0.7},
-    }
-    headers = {
-        "x-goog-api-key": API_KEY,
-        "Content-Type": "application/json",
-        "Referer": GEMINI_REFERER,
-    }
-    if not API_KEY:
-        return StreamingResponse(
-            iter(["I am currently offline. Please contact the administrator."]),
-            media_type="text/plain",
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        timeout = httpx.Timeout(
+            connect=float(to_cfg["connect"]),
+            read=float(to_cfg["read"]),
+            write=float(to_cfg["write"]),
+            pool=float(to_cfg["pool"]),
         )
-
-    async def gen():
+        client_kwargs: dict[str, Any] = {"timeout": timeout}
+        if http_transport is not None:
+            client_kwargs["transport"] = http_transport
+        application.state.http_client = httpx.AsyncClient(**client_kwargs)
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10, read=120, write=30, pool=30)) as client:
-                async with client.stream("POST", GEMINI_URL, json=payload, headers=headers) as resp:
+            yield
+        finally:
+            await application.state.http_client.aclose()
+
+    application = FastAPI(
+        title="tdeak67 chat proxy",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
+    application.state.rate_limiter = limiter
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=sorted(normalized_origins),
+        allow_methods=["POST", "OPTIONS"],
+        allow_headers=["Content-Type"],
+    )
+
+    def _check_origin(request: Request) -> bool:
+        origin = request.headers.get("origin") or request.headers.get("referer") or ""
+        if not origin:
+            return True
+        return origin.rstrip("/") in normalized_origins
+
+    @application.post("/v1/chat")
+    async def chat(request: Request):
+        client_ip = request.client.host if request.client else "unknown"
+        if not _check_origin(request):
+            raise HTTPException(status_code=403, detail="origin not allowed")
+
+        if not resolved_api_key:
+            logger.error("Chat request rejected: Gemini API key is not configured.")
+            raise HTTPException(status_code=503, detail="chat service is not configured")
+
+        allowed, _wait, reason = await limiter.check_and_consume(client_ip)
+        if not allowed:
+            raise HTTPException(status_code=429, detail=reason)
+
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="invalid JSON")
+
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="request body must be a JSON object")
+
+        raw_message = body.get("message")
+        if not isinstance(raw_message, str):
+            raise HTTPException(status_code=400, detail="message must be a string")
+
+        prompt = raw_message.strip()
+        if not prompt:
+            raise HTTPException(status_code=400, detail="empty message")
+        if len(prompt) > max_prompt_chars:
+            raise HTTPException(status_code=400, detail="message too long")
+
+        conversation = body.get("conversation", [])
+        if conversation is None:
+            conversation = []
+        if not isinstance(conversation, list):
+            raise HTTPException(status_code=400, detail="conversation must be an array")
+        if len(conversation) > max_context_messages:
+            conversation = conversation[-max_context_messages:]
+
+        contents = []
+        for turn in conversation:
+            if not isinstance(turn, dict):
+                raise HTTPException(status_code=400, detail="conversation entries must be objects")
+            role = turn.get("role")
+            text = turn.get("text")
+            if role in ("user", "model") and isinstance(text, str) and text.strip():
+                contents.append(
+                    {
+                        "role": "model" if role == "model" else "user",
+                        "parts": [{"text": text[:max_prompt_chars]}],
+                    }
+                )
+        contents.append({"role": "user", "parts": [{"text": prompt}]})
+
+        payload = {
+            "contents": contents,
+            "systemInstruction": {"parts": [{"text": resolved_instruction}]},
+            "generationConfig": {"temperature": temperature},
+        }
+        headers = {
+            "x-goog-api-key": resolved_api_key,
+            "Content-Type": "application/json",
+            "Referer": gemini_referer,
+        }
+
+        try:
+            await asyncio.wait_for(concurrency_sem.acquire(), timeout=0.05)
+        except TimeoutError:
+            raise HTTPException(status_code=503, detail="chat service busy, please retry")
+
+        client: httpx.AsyncClient = request.app.state.http_client
+
+        async def gen():
+            try:
+                async with client.stream("POST", gemini_url, json=payload, headers=headers) as resp:
                     if resp.status_code != 200:
                         detail = await resp.aread()
-                        yield f"Proxy error {resp.status_code}: {detail[:200].decode(errors='replace')}"
+                        logger.error(
+                            "Upstream Gemini HTTP %s: %s",
+                            resp.status_code,
+                            detail[:300].decode(errors="replace"),
+                        )
+                        yield "⚠️ The AI service returned an error. Please try again later."
                         return
                     async for line in resp.aiter_lines():
                         if line.startswith("data: "):
@@ -181,19 +389,35 @@ async def chat(request: Request):
                                 text = obj["candidates"][0]["content"]["parts"][0].get("text", "")
                                 if text:
                                     yield text
-                            except (json.JSONDecodeError, KeyError, IndexError, AttributeError):
+                            except (json.JSONDecodeError, KeyError, IndexError, AttributeError, TypeError) as exc:
+                                logger.warning("Skipped malformed SSE chunk: %s", type(exc).__name__)
                                 continue
-        except Exception as exc:  # noqa: BLE001
-            yield f"\n\n⚠️ Proxy error: {type(exc).__name__}"
+            except Exception as exc:  # noqa: BLE001
+                logger.exception("Upstream streaming failed: %s", type(exc).__name__)
+                yield "⚠️ Unable to reach the AI service right now. Please try again later."
+            finally:
+                concurrency_sem.release()
 
-    return StreamingResponse(gen(), media_type="text/plain")
+        try:
+            return StreamingResponse(gen(), media_type="text/plain")
+        except Exception:
+            concurrency_sem.release()
+            raise
+
+    @application.get("/health")
+    async def health():
+        return {"status": "ok" if resolved_api_key else "degraded", "hasKey": bool(resolved_api_key)}
+
+    return application
 
 
-@app.get("/health")
-async def health():
-    return {"status": "ok", "hasKey": bool(API_KEY)}
+app = create_app()
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PROXY_PORT", "8020"))
+    cfg = load_proxy_config()
+    if not (os.environ.get("API_KEY") or os.environ.get("GEMINI_API_KEY")):
+        logger.critical("Missing API_KEY / GEMINI_API_KEY in environment; refusing to start.")
+        sys.exit(1)
+    port = int(os.environ.get("PROXY_PORT") or cfg["defaultPort"])
     uvicorn.run(app, host="127.0.0.1", port=port, workers=1)

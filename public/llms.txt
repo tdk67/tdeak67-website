@@ -1,26 +1,62 @@
-# Tamas Deak - Agentic AI Engineer
+# Tamas Deak — Senior Solution Consultant & Agentic AI Engineer
 
 ## About
-Tamas Deak is an Agentic AI Engineer and Senior Solution Consultant. He bridges the gap between complex system reliability and the future of AI-driven automation, with over 20 years of backend engineering excellence at industry leaders like Ericsson.
+Senior Solution Consultant with 30 years of software engineering experience, including over 23 years developing and optimizing complex backend systems at LHS/Ericsson. Proven expert in backend development (Kotlin, Java, Python), system integration, and performance tuning. Certified Agentic AI Engineer applying deep system engineering discipline to practical AI-driven automation.
 
-## Services
-- AI Consulting
-- Machine Learning model development and deployment
-- NLP solutions (chatbots, text analysis, document processing)
-- Computer Vision applications
-- AI strategy and implementation
-- Backend engineering
+## Availability & Location
+- Location: Dietzenbach, Hessen, Germany
+- Availability: Open to Senior AI Consulting & Backend Architecture (Germany, Europe & Remote Worldwide)
+- Experience: 30 years in software engineering (23+ years at LHS/Ericsson)
+- Featured Projects: 7 (4 live deployments)
 
-## Location
-Hessen, Germany (Rhein-Main area)
+## Contact & Profiles
+- Website: https://tdeak67.com
+- LinkedIn: https://www.linkedin.com/in/tdeak67
+- Portfolio Hub: https://portfolio.taskmind-ai.com
+- GitHub: https://github.com/tdk67
+- Email: t_deak@hotmail.com
 
-## Contact
-Website: https://tdeak67.com
-LinkedIn: https://linkedin.com/in/tdeak67
-Portfolio: https://portfolio.taskmind-ai.com
+## Open Agentic Web & Structured Data
+- Agent Manifest (Profile 0.3): https://tdeak67.com/agent-manifest.json
+- Two-Agent Network Definition: https://tdeak67.com/tdeak67_portfolio.network.json
+- Linked Networks Registry: https://tdeak67.com/links.json
+- Action Bridge: https://tdeak67.com/bridge/action-bridge.html
+- Structured Profile JSON: https://tdeak67.com/profile-data.json
+- Structured Projects JSON: https://tdeak67.com/projects.json
 
-## Technologies
-Python, TensorFlow, PyTorch, Scikit-learn, Hugging Face, AWS, Azure AI, Docker, Kubernetes, MLOps, React, Node.js
+## Technical Skills
+- AI & Automation: Agentic AI, Generative AI, Prompt Engineering, Robot Framework, Selenium, LLM Orchestration
+- Programming: Kotlin, Java, Python, C/C++, SQL
+- Frameworks & Tools: Spring Boot, REST, SOAP, XML, Git, Docker
+- Databases & Systems: PostgreSQL, Oracle DB, Linux, Unix, Windows
+
+## Experience Summary
+- AI Engineer at FlyRank AI (Jul 2026 – Sep 2026) — Remote
+- Software Engineer Backend at DERTOUR Group (Feb 2026 – Jul 2026) — Frankfurt Rhine-Main Metropolitan Area · Remote
+- Career Break - AI Upskilling at Independent Learning (Apr 2025 – Feb 2026)
+- Senior Solution Consultant at LHS / Ericsson (Oct 2001 – Apr 2025) — Germany
+- Software Developer at SEMA Group Telecom (Jan 2000 – Oct 2001)
+- Software Developer at Lufthansa Systems Hungaria (Feb 1996 – Dec 1999)
+
+## Certifications
+- AI Fluency — FlyRank AI (Sep 2026) [ID: FR-D11-71486-98F63]: Completed the AI Fluency Internship Program (Jul 2026 – Sep 2026).
+- Backend AI Engineering — FlyRank AI (Sep 2026) [ID: FR-D11-4D4CF-AB0FB]: Completed the Backend AI Engineering Internship Program (Jul 2026 – Sep 2026).
+- AI Engineering Fellowship — Outskill (Mar 2026): 6-month program covering Prompt Engineering, RAGs, Multimodal AI, and Agentic AI.
+- Agentic AI Engineer — Edureka (Sep 2025) [ID: PSCEX6LEQ]: Focus: Agentic AI, Generative AI, and intelligent automation using LLMs and orchestration frameworks.
+- Generative AI Mastermind — Outskill (2025): Certificate of completion for applied Generative AI workflows and prompt engineering.
+
+## Featured Projects
+- Robot Test Wizard: Cloud-ready test automation framework on Robot Framework 7.x & Playwright, where AI agents generate grounded, hallucination-free test suites. (LinkedIn post: https://www.linkedin.com/posts/tdeak67_generating-robot-framework-tests-using-coding-ugcPost-7519538487663009792-bQ8J/ | GitHub: https://github.com/tdk67/robot-test-wizard)
+- Music Note Reader: 100% local, zero-API-key Neural Optical Music Recognition (OMR) system transcribing sheet music & PDFs into MusicXML, playable WAV audio, and MIDI. (Live app: https://taskmind-ai.com/music-note-reader/ | GitHub: https://github.com/tdk67/music-note-reader)
+- Latch: Enterprise PII guardrail & daemon intercepting and redacting sensitive data and credentials before git or LLMs, with live Grafana metrics. (LinkedIn post: https://www.linkedin.com/posts/tdeak67_pre-commit-hook-pii-guardrail-ugcPost-7512788980237660160--8oQ/ | GitHub: https://github.com/tdk67/pii-guardrail)
+- Bedtime Stories: An interactive web platform delivering personalized bedtime stories generated with AI. (Live app: https://bedtime-stories.cloud)
+- CV Matcher: An AI-powered tool matching CVs with job descriptions, ranking suitability and identifying skill gaps. (LinkedIn post: https://www.linkedin.com/posts/tdeak67_genai-ml-agenticai-ugcPost-7482790023650586624-VfVQ | GitHub: https://github.com/tdk67/cv-matcher)
+- Music Analyzer: A comprehensive audio analysis application extracting tempo, key, chord structures, and emotional features. (Live app: https://song-blueprint-tdeak67.netlify.app | GitHub: https://github.com/tdk67/music-analyzer)
+- Song Analyser (Gemini Decision-1): Self-hosted BYOK song analyser scoring 211 instruments/genres + BPM per 5-second clip against Google's non-autoregressive gemini-decision-1 Decision Model in zero-output-token forward passes, with live per-second SSE dashboard sync. (Live app: https://decision-audio.taskmind-ai.com | GitHub: https://github.com/tdk67/decision-model-audio)
+
+## Education
+- B.Sc. in Computer Science, Eötvös University, Budapest
+- M.Sc. in Chemical Engineering, Technical University, Budapest
 
 ## Languages
-English, German, Hungarian
+Hungarian (Native), English (Fluent), German (Advanced)

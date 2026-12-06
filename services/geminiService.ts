@@ -1,17 +1,13 @@
-// Server-side proxy keeps the Gemini API key off the client.
-// The browser only talks to our own backend at /api/chat which:
-//   - holds the key in its environment (.env)
-//   - applies per-IP rate limiting (nginx + app-level token bucket)
-//   - streams the assistant text back to the client
-const CHAT_ENDPOINT = '/api/chat';
+import appConfig from '../config.json';
+
+const CHAT_ENDPOINT = appConfig.chatClient.endpoint;
+const RECENT_KEY = 'tdeak_chat_recent_context';
 
 /**
  * Stream a chat message through the server-side proxy.
  * Yields the assistant text chunks as they arrive.
  */
 export const sendMessageToGemini = async function* (message: string) {
-  // Bounded conversation window so the proxy keeps context server-side;
-  // the client never holds or sends the API key.
   const conversation = getRecentMessages();
 
   let res: Response;
@@ -38,7 +34,6 @@ export const sendMessageToGemini = async function* (message: string) {
     return;
   }
 
-  // Stream the text/plain body chunk by chunk.
   if (!res.body) return;
   const reader = res.body.getReader();
 
@@ -48,7 +43,6 @@ export const sendMessageToGemini = async function* (message: string) {
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-    // Yield incrementally for a live typing effect.
     if (buffer.length > 0) {
       yield buffer;
       buffer = '';
@@ -56,12 +50,8 @@ export const sendMessageToGemini = async function* (message: string) {
   }
 };
 
-// --- small client-side conversation memory --------------------------------
-// Stores the last few turns so the proxy can answer contextually without the
-// client ever needing the API key.
-const RECENT_KEY = 'tdeak_chat_recent_context';
-
 function getRecentMessages(): { role: 'user' | 'model'; text: string }[] {
+  const limit = appConfig.chatClient.recentContextLimit;
   try {
     const raw = localStorage.getItem(RECENT_KEY);
     if (!raw) return [];
@@ -69,7 +59,7 @@ function getRecentMessages(): { role: 'user' | 'model'; text: string }[] {
     if (!Array.isArray(arr)) return [];
     return arr
       .filter((m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
-      .slice(-8);
+      .slice(-limit);
   } catch {
     return [];
   }
@@ -78,7 +68,7 @@ function getRecentMessages(): { role: 'user' | 'model'; text: string }[] {
 export function rememberMessage(role: 'user' | 'model', text: string) {
   try {
     const history = getRecentMessages();
-    history.push({ role, text: text.slice(0, 2000) });
+    history.push({ role, text: text.slice(0, appConfig.chatClient.maxPromptChars) });
     localStorage.setItem(RECENT_KEY, JSON.stringify(history.slice(-12)));
   } catch {
     /* non-fatal */

@@ -1,0 +1,74 @@
+{
+  "site": {
+    "baseUrl": "https://tdeak67.com",
+    "serviceTypes": [
+      "Agentic AI Engineering",
+      "RAG Pipelines",
+      "Enterprise Backend Architecture"
+    ],
+    "geo": {
+      "region": "DE-HE",
+      "latitude": 50.0086,
+      "longitude": 8.7756
+    },
+    "legal": {
+      "hostingProvider": "Self-managed Virtual Private Server (EU / Germany)",
+      "logRetentionDays": 14,
+      "aiProcessor": "Google Ireland Limited / Google LLC (Google Gemini API)",
+      "aiTransferBasis": "EU-U.S. Data Privacy Framework & EU Standard Contractual Clauses (Art. 44 ff. GDPR)"
+    }
+  },
+  "chatClient": {
+    "endpoint": "/api/chat",
+    "providerLabel": "Powered by Gemini (Site Proxy)",
+    "maxPromptChars": 1500,
+    "recentContextLimit": 8,
+    "burstLimit": {
+      "maxMessages": 3,
+      "windowSeconds": 10
+    },
+    "sustainedLimit": {
+      "maxMessages": 10,
+      "windowSeconds": 180
+    }
+  },
+  "proxy": {
+    "allowedOrigins": [
+      "https://tdeak67.com",
+      "https://www.tdeak67.com",
+      "https://taskmind-ai.com"
+    ],
+    "defaultModel": "gemini-2.5-flash",
+    "geminiApiBaseUrl": "https://generativelanguage.googleapis.com/v1beta/models",
+    "defaultReferer": "https://tdeak67.com/",
+    "defaultPort": 8020,
+    "maxPromptChars": 1500,
+    "maxContextMessages": 8,
+    "temperature": 0.7,
+    "systemPromptFile": "system_prompt.txt",
+    "rateLimit": {
+      "burstMax": 3,
+      "burstWindowSeconds": 10,
+      "sustainedMax": 10,
+      "sustainedWindowSeconds": 180,
+      "perIpDailyCap": 30,
+      "bucketTtlSeconds": 600,
+      "maxTrackedIps": 10000
+    },
+    "globalLimits": {
+      "dailyRequestCap": 500,
+      "alertThresholdRatio": 0.8,
+      "maxConcurrentRequests": 10
+    },
+    "timeoutsSeconds": {
+      "connect": 10,
+      "read": 120,
+      "write": 30,
+      "pool": 30
+    }
+  },
+  "cli": {
+    "cvParserModel": "gemini-2.5-flash",
+    "geminiApiBaseUrl": "https://generativelanguage.googleapis.com/v1beta/models"
+  }
+}

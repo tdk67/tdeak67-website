@@ -32,7 +32,15 @@ dist-ssr
 *.sw?
 .hallmark
 
-# Python venv for chat proxy
+# Python venv & caches
 server/.venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Test & Playwright outputs
+playwright-report/
+test-results/
+
+# Local code reviews (not versioned)
+reviews/

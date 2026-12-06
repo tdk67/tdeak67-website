@@ -24,6 +24,9 @@ export default {
         'accent-2': 'var(--color-accent-2)',
         'accent-wash': 'var(--color-accent-wash)',
         'accent-ink': 'var(--color-accent-ink)',
+        chrome: 'var(--color-chrome-bg)',
+        'chrome-fg': 'var(--color-chrome-fg)',
+        'chrome-muted': 'var(--color-chrome-muted)',
       },
       fontFamily: {
         sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],

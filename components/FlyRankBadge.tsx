@@ -38,18 +38,17 @@ export const FlyRankBadge: React.FC<FlyRankBadgeProps> = ({
         href={verifyUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Verify ${fullName}’s FlyRank AI Internship credential`}
         className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-transform motion-safe:hover:scale-105 ${
-          isDark 
-            ? 'bg-slate-900 border border-emerald-500/30 text-white shadow-sm hover:border-emerald-400' 
+          isDark
+            ? 'bg-slate-900 border border-emerald-500/30 text-white shadow-sm hover:border-emerald-400'
             : 'bg-paper-hi border border-rule text-ink shadow-sm hover:border-emerald-600'
         } ${className}`}
       >
-        <svg width="12" height="16" viewBox={GLYPH_BOX} fill="none" className="shrink-0">
+        <svg width="12" height="16" viewBox={GLYPH_BOX} fill="none" className="shrink-0" aria-hidden="true">
           <path d={GLYPH_PATH} fill={isDark ? '#54E399' : '#047857'} />
         </svg>
-        <span>FlyRank verified</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 text-emerald-500">
+        <span>FlyRank verified<span className="sr-only"> ({fullName}’s credential)</span></span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 text-emerald-500" aria-hidden="true">
           <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
           <path d="M7.9 12.3l2.8 2.8 5.4-5.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -63,7 +62,6 @@ export const FlyRankBadge: React.FC<FlyRankBadgeProps> = ({
         href={verifyUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Verify ${fullName}’s FlyRank AI Internship credential`}
         className={`flex flex-col p-5 rounded-2xl border transition-colors duration-200 hover:shadow-sheet ${
           isDark
             ? 'bg-slate-900 border-emerald-500/20 text-white'
@@ -73,7 +71,7 @@ export const FlyRankBadge: React.FC<FlyRankBadgeProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${isDark ? 'bg-emerald-400 text-slate-900' : 'bg-slate-900 text-emerald-400'}`}>
-              <svg width="20" height="20" viewBox="0 0 96 96" fill="none">
+              <svg width="20" height="20" viewBox="0 0 96 96" fill="none" aria-hidden="true">
                 <path d={GLYPH_PATH} fill="currentColor" />
               </svg>
             </div>
@@ -82,7 +80,7 @@ export const FlyRankBadge: React.FC<FlyRankBadgeProps> = ({
             </span>
           </div>
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-600">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" className="shrink-0 text-emerald-500">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" className="shrink-0 text-emerald-500" aria-hidden="true">
               <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
               <path d="M7.9 12.3l2.8 2.8 5.4-5.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -110,7 +108,6 @@ export const FlyRankBadge: React.FC<FlyRankBadgeProps> = ({
       href={verifyUrl}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Verify ${fullName}’s FlyRank AI Internship credential`}
       className={`inline-flex items-center gap-3.5 px-4 py-3 rounded-2xl border transition-transform duration-200 motion-safe:hover:scale-[1.02] ${
         isDark
           ? 'bg-slate-800 border-emerald-500/25 text-white hover:border-emerald-400 shadow-sm'
@@ -118,26 +115,39 @@ export const FlyRankBadge: React.FC<FlyRankBadgeProps> = ({
       } ${className}`}
     >
       <div className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center ${isDark ? 'bg-emerald-400 text-slate-900' : 'bg-slate-900 text-emerald-400'}`}>
-        <svg width="24" height="24" viewBox="0 0 96 96" fill="none">
+        <svg width="24" height="24" viewBox="0 0 96 96" fill="none" aria-hidden="true">
           <path d={GLYPH_PATH} fill="currentColor" />
         </svg>
       </div>
 
       <div className="flex flex-col text-left">
-        <span className={`text-[11px] font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
+        <span className={`text-[11px] font-semibold ${isDark ? 'text-emerald-300' : 'text-emerald-800 dark:text-emerald-300'}`}>
           FlyRank AI Internship
         </span>
         <span className={`text-sm font-bold tracking-tight leading-snug ${isDark ? 'text-white' : 'text-ink'}`}>
-          Verified Credential
+          Verified Credential<span className="sr-only"> for {fullName}</span>
         </span>
-        <span className={`text-[11px] leading-none mt-0.5 ${isDark ? 'text-slate-400' : 'text-muted'}`}>
+        <span className={`text-[11px] leading-none mt-0.5 ${isDark ? 'text-slate-300' : 'text-muted'}`}>
           {track} • {cohort}
         </span>
       </div>
 
       <div className="ml-auto pl-2 shrink-0">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-600">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" className="shrink-0 text-emerald-600">
+        <span
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
+            isDark
+              ? 'bg-emerald-950 border-emerald-400/40 text-emerald-200'
+              : 'bg-emerald-50 dark:bg-emerald-950 border-emerald-700/30 dark:border-emerald-400/40 text-emerald-800 dark:text-emerald-200'
+          }`}
+        >
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            className={`shrink-0 ${isDark ? 'text-emerald-300' : 'text-emerald-700 dark:text-emerald-300'}`}
+            aria-hidden="true"
+          >
             <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" />
             <path d="M7.9 12.3l2.8 2.8 5.4-5.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

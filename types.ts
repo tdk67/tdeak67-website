@@ -10,6 +10,7 @@ export interface Experience {
   period: string;
   employmentType?: string;
   location?: string;
+  highlightBadge?: string;
   details: string[];
 }
 
@@ -28,7 +29,13 @@ export interface Certification {
   issuer: string;
   issued: string;
   id?: string;
+  verifyUrl?: string;
   description: string;
+}
+
+export interface ProjectBadge {
+  label: string;
+  highlight: boolean;
 }
 
 export interface Project {
@@ -37,5 +44,7 @@ export interface Project {
   description: string;
   githubUrl: string | null;
   liveUrl: string;
+  linkType?: 'live' | 'post';
+  badge?: ProjectBadge;
   showOnSite: boolean;
 }

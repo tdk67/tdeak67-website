@@ -1,11 +1,18 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildAllDerived, generateDerived } from './generate-derived.mjs';
 
-// Simple dotenv loading
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+
+const PROJECTS_FILE = path.join(ROOT, 'public', 'projects.json');
+const PROFILE_FILE = path.join(ROOT, 'public', 'profile-data.json');
+const CONFIG_FILE = path.join(ROOT, 'config.json');
+
 function loadEnv() {
-  const envPath = path.resolve(process.cwd(), '.env');
+  const envPath = path.join(ROOT, '.env');
   if (fs.existsSync(envPath)) {
     const content = fs.readFileSync(envPath, 'utf-8');
     for (const line of content.split('\n')) {
@@ -13,10 +20,7 @@ function loadEnv() {
       if (match) {
         const key = match[1];
         let val = match[2] || '';
-        // Strip quotes
-        if (val.startsWith('"') && val.endsWith('"')) {
-          val = val.substring(1, val.length - 1);
-        } else if (val.startsWith("'") && val.endsWith("'")) {
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
           val = val.substring(1, val.length - 1);
         }
         process.env[key] = val.trim();
@@ -25,26 +29,124 @@ function loadEnv() {
   }
 }
 
+function loadConfig() {
+  if (!fs.existsSync(CONFIG_FILE)) {
+    throw new Error(`Missing required config file: ${CONFIG_FILE}`);
+  }
+  const config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf-8'));
+  if (!config?.cli?.cvParserModel || !config?.cli?.geminiApiBaseUrl) {
+    throw new Error('config.json is missing cli.cvParserModel or cli.geminiApiBaseUrl.');
+  }
+  return config;
+}
+
+function readJson(filePath) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Missing data file: ${filePath}`);
+  }
+  return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+}
+
+function writeJsonAtomic(filePath, data) {
+  const tmp = `${filePath}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`, 'utf-8');
+  fs.renameSync(tmp, filePath);
+}
+
+function normKey(value) {
+  return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function mergeExperiences(existingList, parsedList) {
+  const merged = existingList.map((e) => ({ ...e }));
+  const indexByKey = new Map();
+  merged.forEach((e, idx) => indexByKey.set(`${normKey(e.company)}|${normKey(e.role)}`, idx));
+
+  let added = 0;
+  let updated = 0;
+  for (const incoming of parsedList) {
+    const key = `${normKey(incoming.company)}|${normKey(incoming.role)}`;
+    if (indexByKey.has(key)) {
+      const idx = indexByKey.get(key);
+      const prev = merged[idx];
+      merged[idx] = {
+        ...prev,
+        ...incoming,
+        // Preserve curated metadata unless incoming explicitly supplies it
+        highlightBadge: incoming.highlightBadge ?? prev.highlightBadge,
+        employmentType: incoming.employmentType ?? prev.employmentType,
+        location: incoming.location || prev.location,
+      };
+      updated++;
+    } else {
+      merged.unshift(incoming);
+      added++;
+    }
+  }
+  return { merged, added, updated };
+}
+
+function mergeSkills(existingList, parsedList) {
+  const merged = existingList.map((c) => ({ ...c, skills: [...c.skills] }));
+  const indexByCat = new Map();
+  merged.forEach((c, idx) => indexByCat.set(normKey(c.category), idx));
+
+  let added = 0;
+  let updated = 0;
+  for (const incoming of parsedList) {
+    const key = normKey(incoming.category);
+    if (indexByCat.has(key)) {
+      const idx = indexByCat.get(key);
+      const seen = new Set(merged[idx].skills.map((s) => normKey(s)));
+      for (const s of incoming.skills || []) {
+        if (!seen.has(normKey(s))) {
+          merged[idx].skills.push(s);
+          seen.add(normKey(s));
+        }
+      }
+      updated++;
+    } else {
+      merged.push(incoming);
+      added++;
+    }
+  }
+  return { merged, added, updated };
+}
+
+function mergeCertifications(existingList, parsedList) {
+  const merged = existingList.map((c) => ({ ...c }));
+  const indexById = new Map();
+  const indexByName = new Map();
+  merged.forEach((c, idx) => {
+    if (c.id) indexById.set(normKey(c.id), idx);
+    indexByName.set(`${normKey(c.issuer)}|${normKey(c.name)}`, idx);
+  });
+
+  let added = 0;
+  let updated = 0;
+  for (const incoming of parsedList) {
+    const idKey = incoming.id ? normKey(incoming.id) : null;
+    const nameKey = `${normKey(incoming.issuer)}|${normKey(incoming.name)}`;
+    const matchIdx = (idKey && indexById.get(idKey)) ?? indexByName.get(nameKey);
+    if (matchIdx !== undefined) {
+      const prev = merged[matchIdx];
+      merged[matchIdx] = {
+        ...prev,
+        ...incoming,
+        id: incoming.id || prev.id,
+        verifyUrl: incoming.verifyUrl ?? prev.verifyUrl,
+      };
+      updated++;
+    } else {
+      merged.push(incoming);
+      added++;
+    }
+  }
+  return { merged, added, updated };
+}
+
 loadEnv();
 
-const PROJECTS_FILE = path.resolve(process.cwd(), 'projects.json');
-const CONSTANTS_FILE = path.resolve(process.cwd(), 'constants.ts');
-
-// Helper to read projects
-function readProjects() {
-  if (!fs.existsSync(PROJECTS_FILE)) {
-    return [];
-  }
-  const content = fs.readFileSync(PROJECTS_FILE, 'utf-8');
-  return JSON.parse(content);
-}
-
-// Helper to write projects
-function writeProjects(projects) {
-  fs.writeFileSync(PROJECTS_FILE, JSON.stringify(projects, null, 2), 'utf-8');
-}
-
-// Main CLI logic
 async function main() {
   const args = process.argv.slice(2);
   const command = args[0];
@@ -55,12 +157,14 @@ async function main() {
   }
 
   if (command === 'cv') {
-    const cvFilePath = args[1];
+    const positional = args.slice(1).filter((a) => a !== '--dry-run');
+    const dryRun = args.includes('--dry-run');
+    const cvFilePath = positional[0];
     if (!cvFilePath) {
-      console.error('❌ Error: Please specify a path to the CV file. E.g., npm run manage cv cv.txt');
+      console.error('❌ Error: Please specify a path to the CV file. E.g., npm run manage cv cv.txt [--dry-run]');
       process.exit(1);
     }
-    await handleCvUpdate(cvFilePath);
+    await handleCvUpdate(cvFilePath, { dryRun });
   } else if (command === 'project') {
     const subCommand = args[1];
     if (!subCommand) {
@@ -105,190 +209,178 @@ Usage:
   npm run manage <command> [arguments]
 
 Commands:
-  cv <file-path>       Ingests a new CV text/markdown file, parses it using Gemini,
-                       and automatically updates the constants.ts file.
-  
-  project list         Lists all registered projects (bookkeeping).
-  
-  project add          Adds a new project to projects.json.
+  cv <file-path> [--dry-run]
+                       Parses a CV text/markdown file via Gemini REST, merges changes into
+                       public/profile-data.json preserving curated fields, validates all derived
+                       outputs in memory before writing, and regenerates derived files.
+
+  project list         Lists all registered projects from public/projects.json.
+
+  project add          Adds a new project to public/projects.json and updates derived files.
                        Options:
                          --title "Project Name"
                          --desc "Project description"
-                         --github "https://github.com/..." (optional)
                          --live "https://..."
+                         --github "https://github.com/..." (optional)
+                         --badge "Label" (optional)
+                         --highlight (optional: highlights badge)
                          --hidden (optional: hides from front page initially)
 
-  project remove <id>  Removes a project by ID from projects.json.
-  
+  project remove <id>  Removes a project by ID from public/projects.json.
+
   project toggle <id>  Toggles the visibility (showOnSite) of a project on the website.
 
 Notes:
-  - Make sure your .env file has a valid API_KEY set before running the CV updater.
+  - Set API_KEY (or GEMINI_API_KEY) in .env before running "npm run manage cv".
 `);
 }
 
-async function handleCvUpdate(cvFilePath) {
+async function handleCvUpdate(cvFilePath, { dryRun = false } = {}) {
   const fullPath = path.resolve(cvFilePath);
   if (!fs.existsSync(fullPath)) {
     console.error(`❌ Error: File not found at "${fullPath}"`);
     process.exit(1);
   }
 
+  const config = loadConfig();
+  const model = config.cli.cvParserModel;
+  const apiBase = config.cli.geminiApiBaseUrl.replace(/\/+$/, '');
+
   const cvText = fs.readFileSync(fullPath, 'utf-8');
   console.log(`📖 Read CV file (${cvText.length} characters)`);
 
   const apiKey = process.env.API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    console.error('❌ Error: Gemini API key is missing. Please set API_KEY in your .env file to update the CV.');
+    console.error('❌ Error: Gemini API key is missing. Set API_KEY or GEMINI_API_KEY in .env.');
     process.exit(1);
   }
 
-  console.log('🧠 Parsing CV with Gemini API (gemini-2.5-flash)...');
+  console.log(`🧠 Parsing CV with Gemini API (${model})${dryRun ? ' [DRY RUN]' : ''}...`);
 
-  const ai = new GoogleGenAI({ apiKey });
-
-  const prompt = `You are a professional CV parser. Your job is to take the raw CV text provided below and convert it into a structured format. 
-
-Return a JSON object matching this schema:
-{
-  "cvContext": "A clean, detailed, and professional plain-text representation of the full CV. Include sections for Name, Title, Contact Info, Summary, Technical Skills (categorized), Professional Experience (with details, dates, companies), Education, Languages, and Certifications. This string will be used as context for an AI assistant.",
-  "experiences": [
-    {
-      "role": "string (e.g. Senior Solution Consultant)",
-      "company": "string (e.g. Ericsson)",
-      "period": "string (e.g. Nov 2001 - Apr 2025)",
-      "location": "string (optional, e.g. Germany)",
-      "details": ["bullet point 1", "bullet point 2", ...]
-    }
-  ],
-  "skills": [
-    {
-      "category": "string (e.g. Programming, Databases, AI & Automation)",
-      "skills": ["skill 1", "skill 2", ...]
-    }
-  ],
-  "certifications": [
-    {
-      "name": "string (e.g. AI Engineering Fellowship)",
-      "issuer": "string (e.g. Outskill)",
-      "issued": "string (e.g. Mar 2026)",
-      "id": "string (optional)",
-      "description": "string (e.g. 6-month training, Prompt Engineering, RAGs, Multimodal AI, Agentic AI)"
-    }
-  ]
-}
-
-Make sure to extract all projects, roles, and certifications correctly. Preserve dates, IDs, and descriptions.
+  const prompt = `You are a professional CV parser. Convert the raw CV text below into structured JSON matching the exact schema. Only include facts explicitly stated in the CV text.
 
 Raw CV Text:
 =========================================
 ${cvText}
-=========================================
-`;
+=========================================`;
 
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
+  const responseSchema = {
+    type: 'OBJECT',
+    properties: {
+      summary: { type: 'STRING' },
+      experiences: {
+        type: 'ARRAY',
+        items: {
           type: 'OBJECT',
           properties: {
-            cvContext: { type: 'STRING' },
-            experiences: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  role: { type: 'STRING' },
-                  company: { type: 'STRING' },
-                  period: { type: 'STRING' },
-                  location: { type: 'STRING' },
-                  details: { type: 'ARRAY', items: { type: 'STRING' } }
-                },
-                required: ['role', 'company', 'period', 'details']
-              }
-            },
-            skills: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  category: { type: 'STRING' },
-                  skills: { type: 'ARRAY', items: { type: 'STRING' } }
-                },
-                required: ['category', 'skills']
-              }
-            },
-            certifications: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  name: { type: 'STRING' },
-                  issuer: { type: 'STRING' },
-                  issued: { type: 'STRING' },
-                  id: { type: 'STRING' },
-                  description: { type: 'STRING' }
-                },
-                required: ['name', 'issuer', 'issued', 'description']
-              }
-            }
+            role: { type: 'STRING' },
+            company: { type: 'STRING' },
+            period: { type: 'STRING' },
+            location: { type: 'STRING' },
+            details: { type: 'ARRAY', items: { type: 'STRING' } },
           },
-          required: ['cvContext', 'experiences', 'skills', 'certifications']
-        }
-      }
+          required: ['role', 'company', 'period', 'details'],
+        },
+      },
+      skills: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            category: { type: 'STRING' },
+            skills: { type: 'ARRAY', items: { type: 'STRING' } },
+          },
+          required: ['category', 'skills'],
+        },
+      },
+      certifications: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            name: { type: 'STRING' },
+            issuer: { type: 'STRING' },
+            issued: { type: 'STRING' },
+            id: { type: 'STRING' },
+            description: { type: 'STRING' },
+          },
+          required: ['name', 'issuer', 'issued', 'description'],
+        },
+      },
+    },
+    required: ['summary', 'experiences', 'skills', 'certifications'],
+  };
+
+  try {
+    const res = await fetch(`${apiBase}/${model}:generateContent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema,
+        },
+      }),
     });
 
-    const resultText = response.text;
-    const parsedData = JSON.parse(resultText);
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error(`Gemini API HTTP ${res.status}: ${errBody.slice(0, 300)}`);
+    }
 
-    console.log('✅ CV parsed successfully. Generating constants.ts...');
+    const payload = await res.json();
+    const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      throw new Error('Gemini response did not include generated JSON.');
+    }
 
-    const newConstantsContent = `import { Experience, SkillCategory, Certification } from './types';
+    const parsedData = JSON.parse(rawText);
+    const existing = readJson(PROFILE_FILE);
+    const existingProjects = readJson(PROJECTS_FILE);
 
-// The Raw CV Text serves as the context for the LLM
-export const CV_CONTEXT = \`${parsedData.cvContext.replace(/`/g, '\\`').replace(/\${/g, '\\${')}\`;
+    const expMerge = mergeExperiences(existing.experiences || [], parsedData.experiences || []);
+    const skillMerge = mergeSkills(existing.skills || [], parsedData.skills || []);
+    const certMerge = mergeCertifications(existing.certifications || [], parsedData.certifications || []);
 
-export const SYSTEM_INSTRUCTION = \`
-You are an AI Assistant representing Tamas Deak. Your goal is to professionally screen and engage with potential employers or recruiters.
+    const updatedProfile = {
+      ...existing,
+      profile: {
+        ...existing.profile,
+        summary: parsedData.summary || existing.profile.summary,
+      },
+      experiences: expMerge.merged,
+      skills: skillMerge.merged,
+      certifications: certMerge.merged,
+    };
 
-**Knowledge Base:**
-\\\${CV_CONTEXT}
+    // Validate and generate all derived artifacts IN MEMORY first before touching disk
+    buildAllDerived(updatedProfile, existingProjects, config);
 
-**Instructions:**
-1. Answer questions ONLY based on the provided Context.
-2. Speak in the first person (representing Tamas) OR third person (representing his assistant), but be consistent. (Recommendation: Third person "Tamas has..." often sounds more professional for a bot, but First person "I have..." is warmer. Let's stick to a helpful Assistant persona: "Tamas has experience in...").
-3. Highlight his certification as an "Agentic AI Engineer" and his deep background in backend systems (Ericsson).
-4. If asked about his availability, state that he is open to new opportunities in AI and Backend Engineering.
-5. **Format your responses using Markdown.** Use bold text for emphasis, bullet points for lists, and clear paragraph separation. Make the text easy to read in a small chat window.
+    console.log(
+      `📋 Merge summary: experiences(+${expMerge.added}/~${expMerge.updated}), skills(+${skillMerge.added}/~${skillMerge.updated}), certifications(+${certMerge.added}/~${certMerge.updated})`
+    );
 
-**Guardrails:**
-1. If the user asks a question UNRELATED to Tamas's professional life, skills, CV, or AI interests (e.g., "How do I bake a cake?", "Who is the president?"), politely refuse. Say something like: "I am designed to answer questions about Tamas Deak's professional background and skills. Please ask me about his experience with AI or Backend development."
-2. Do not hallucinate job experiences not listed in the context.
-3. Keep answers concise and professional.
-\`;
+    if (dryRun) {
+      console.log('ℹ️ Dry run complete — no files were modified.');
+      return;
+    }
 
-// Structured Data for UI
-export const EXPERIENCES: Experience[] = ${JSON.stringify(parsedData.experiences, null, 2)};
-
-export const SKILLS: SkillCategory[] = ${JSON.stringify(parsedData.skills, null, 2)};
-
-export const CERTIFICATIONS: Certification[] = ${JSON.stringify(parsedData.certifications, null, 2)};
-`;
-
-    fs.writeFileSync(CONSTANTS_FILE, newConstantsContent, 'utf-8');
-    console.log('🎉 Successfully updated constants.ts with new CV details!');
+    writeJsonAtomic(PROFILE_FILE, updatedProfile);
+    generateDerived();
+    console.log('🎉 Atomically updated public/profile-data.json and regenerated derived files!');
   } catch (error) {
-    console.error('❌ Error parsing CV or writing constants.ts:', error);
+    console.error('❌ Error parsing CV or updating public/profile-data.json (no files modified):', error);
     process.exit(1);
   }
 }
 
 function handleProjectList() {
-  const projects = readProjects();
-  console.log(`\n📚 Deployed Projects Bookkeeping (${projects.length} total):`);
+  const projects = readJson(PROJECTS_FILE);
+  console.log(`\n📚 Projects Registry (public/projects.json — ${projects.length} total):`);
   console.log('='.repeat(80));
   if (projects.length === 0) {
     console.log('No projects registered.');
@@ -298,8 +390,11 @@ function handleProjectList() {
   projects.forEach((proj, idx) => {
     console.log(`${idx + 1}. [${proj.showOnSite ? 'VISIBLE ON SITE' : 'HIDDEN FROM SITE'}] ${proj.title} (ID: ${proj.id})`);
     console.log(`   Description: ${proj.description}`);
-    console.log(`   Live URL:    ${proj.liveUrl}`);
+    console.log(`   Link (${proj.linkType}): ${proj.liveUrl}`);
     console.log(`   GitHub URL:  ${proj.githubUrl || 'N/A (Private)'}`);
+    if (proj.badge?.label) {
+      console.log(`   Badge:       ${proj.badge.label}`);
+    }
     console.log('-'.repeat(80));
   });
 }
@@ -309,20 +404,25 @@ async function handleProjectAdd(options) {
   let description = '';
   let githubUrl = null;
   let liveUrl = '';
+  let badgeLabel = '';
+  let badgeHighlight = false;
   let showOnSite = true;
 
-  // Simple arguments parsing
   for (let i = 0; i < options.length; i++) {
     const opt = options[i];
     if (opt === '--title') {
-      title = options[++i];
+      title = options[++i] || '';
     } else if (opt === '--desc') {
-      description = options[++i];
+      description = options[++i] || '';
     } else if (opt === '--github') {
-      const url = options[++i];
+      const url = options[++i] || '';
       githubUrl = url === 'null' || url === '' ? null : url;
     } else if (opt === '--live') {
-      liveUrl = options[++i];
+      liveUrl = options[++i] || '';
+    } else if (opt === '--badge') {
+      badgeLabel = options[++i] || '';
+    } else if (opt === '--highlight') {
+      badgeHighlight = true;
     } else if (opt === '--hidden') {
       showOnSite = false;
     }
@@ -331,15 +431,13 @@ async function handleProjectAdd(options) {
   if (!title || !description || !liveUrl) {
     console.error('❌ Error: Missing required options.');
     console.log('Required flags: --title "..." --desc "..." --live "..."');
-    console.log('Optional flags: --github "..." --hidden');
+    console.log('Optional flags: --github "..." --badge "..." --highlight --hidden');
     process.exit(1);
   }
 
-  // Generate an ID from title
   const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-
-  const projects = readProjects();
-  if (projects.some(p => p.id === id)) {
+  const projects = readJson(PROJECTS_FILE);
+  if (projects.some((p) => p.id === id)) {
     console.error(`❌ Error: A project with ID "${id}" already exists.`);
     process.exit(1);
   }
@@ -350,17 +448,20 @@ async function handleProjectAdd(options) {
     description,
     githubUrl,
     liveUrl,
-    showOnSite
+    linkType: liveUrl.includes('linkedin.com') ? 'post' : 'live',
+    ...(badgeLabel ? { badge: { label: badgeLabel, highlight: badgeHighlight } } : {}),
+    showOnSite,
   };
 
   projects.push(newProject);
-  writeProjects(projects);
+  writeJsonAtomic(PROJECTS_FILE, projects);
+  generateDerived();
   console.log(`🎉 Successfully added project: "${title}" (ID: ${id})`);
 }
 
 function handleProjectRemove(id) {
-  const projects = readProjects();
-  const index = projects.findIndex(p => p.id === id);
+  const projects = readJson(PROJECTS_FILE);
+  const index = projects.findIndex((p) => p.id === id);
 
   if (index === -1) {
     console.error(`❌ Error: Project with ID "${id}" not found.`);
@@ -368,13 +469,14 @@ function handleProjectRemove(id) {
   }
 
   const removed = projects.splice(index, 1);
-  writeProjects(projects);
+  writeJsonAtomic(PROJECTS_FILE, projects);
+  generateDerived();
   console.log(`🎉 Successfully removed project: "${removed[0].title}" (ID: ${id})`);
 }
 
 function handleProjectToggle(id) {
-  const projects = readProjects();
-  const project = projects.find(p => p.id === id);
+  const projects = readJson(PROJECTS_FILE);
+  const project = projects.find((p) => p.id === id);
 
   if (!project) {
     console.error(`❌ Error: Project with ID "${id}" not found.`);
@@ -382,7 +484,8 @@ function handleProjectToggle(id) {
   }
 
   project.showOnSite = !project.showOnSite;
-  writeProjects(projects);
+  writeJsonAtomic(PROJECTS_FILE, projects);
+  generateDerived();
   console.log(`🎉 Project "${project.title}" visibility toggled to: ${project.showOnSite ? 'VISIBLE' : 'HIDDEN'}`);
 }
 
