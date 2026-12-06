@@ -79,7 +79,7 @@ How to work:
 - For high-level bio, availability, location, or languages, call website_get_profile_summary.
 - For LinkedIn, Portfolio, GitHub, or email links, call website_get_contact_and_links.
 - For detailed work history, skills, certifications, education, or specific project links (githubUrl, liveUrl), delegate to evidence_specialist.
-- If the visitor asks to jump to a section on this page (about, projects, experience, skills, credentials, assistant), call website_navigate_to_section if available.
+- If the visitor asks to jump to a section on this page (about, projects, experience, skills, credentials), call website_navigate_to_section if available.
 - Always include clickable LinkedIn and Portfolio URLs when guiding visitors or recruiters to connect or explore more.
 {cruse_rules}
 """,

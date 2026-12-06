@@ -3,7 +3,7 @@
 Personal portfolio and **Open Agentic Web (Profile 0.3)** website for **Tamas Deak**, Senior Solution Consultant & Agentic AI Engineer. The site presents verified career history, projects, technical skills, and certifications, and exposes both:
 
 1. A **server-proxied Gemini chat widget** (zero inference key on the client).
-2. A **browser-native two-agent Open Agentic Web assistant** (`#assistant`) where visitors or external agents can run the declarative Neuro SAN network with their own BYOK key.
+2. A **built-in BYOK ⚙ Settings mode inside the same chat popup**, which validates the visitor's API key, loads ranked models from the provider, and runs the declarative two-agent Open Agentic Web `Engine` headlessly in the browser.
 
 ---
 
@@ -19,15 +19,14 @@ All content and runtime settings flow from three single-source-of-truth files (`
         │                                 ──▶ public/impressum.html, public/datenschutz.html
         │                                 ──▶ public/robots.txt, public/sitemap.xml
         ├──▶ vite.config.ts (build hook)  ──▶ index.html (JSON-LD, meta, <noscript>)
-        ├──▶ React SPA (App, Projects, Experience, Skills, ChatWidget)
+        ├──▶ React SPA (App, Projects, Experience, Skills, ChatWidget + ByokSettingsPanel)
         │         │
-        │         └── POST /api/chat ──▶ Host Nginx (limit_req) ──▶ server/chat_proxy.py ──▶ Gemini API
-        │
-        └──▶ #assistant (#agent-app + /site.js + public/runtime/, lazy-loaded)
-                  ├── agentic/tdeak67_portfolio.hocon ──▶ public/tdeak67_portfolio.network.json
-                  ├── public/site-actions.js ──▶ public/portfolio-store.js ──▶ JSON data
-                  ├── public/bridge/action-bridge.html + bridge-actions.js (cross-origin iframe)
-                  └── Visitor BYOK router (Otari / OpenRouter / Google / OpenAI / Anthropic / custom HTTPS)
+        │         ├── Default: POST /api/chat ──▶ Host Nginx (limit_req) ──▶ server/chat_proxy.py ──▶ Gemini API
+        │         └── BYOK (⚙ Settings): services/byokService.ts ──▶ /runtime/index.js (headless Engine)
+        │                   ├── agentic/tdeak67_portfolio.hocon ──▶ public/tdeak67_portfolio.network.json
+        │                   ├── public/site-actions.js ──▶ public/portfolio-store.js ──▶ JSON data
+        │                   ├── public/bridge/action-bridge.html + bridge-actions.js (cross-origin iframe)
+        │                   └── Visitor BYOK router (Otari / OpenRouter / OpenAI / custom HTTPS)
 ```
 
 See [docs/architecture.md](docs/architecture.md) for full details on security boundaries, CSP headers, and Open Agentic Web conformance.
@@ -38,7 +37,7 @@ See [docs/architecture.md](docs/architecture.md) for full details on security bo
 
 - **Single Source of Truth**: Profile, experiences, skills, and certifications live in `public/profile-data.json`; projects live in `public/projects.json`; site URLs, legal metadata, client/proxy/CLI parameters live in `config.json`.
 - **Auto-Synced Agent, Legal & SEO Artifacts**: `npm run prebuild` validates and generates `public/llms.txt`, `server/system_prompt.txt`, `public/impressum.html`, `public/datenschutz.html`, `public/robots.txt`, and `public/sitemap.xml`, validates `public/tdeak67_portfolio.network.json`, and `vite.config.ts` injects Schema.org JSON-LD, meta tags, and a full `<noscript>` fallback into `dist/index.html` with zero silent fallbacks.
-- **Two-Agent Open Agentic Web Runtime (`#assistant`)**: Lazily mounts `portfolio_concierge` → `evidence_specialist` in `#agent-app` via `/site.js` and `public/runtime/`, backed by `public/site-actions.js` and cross-origin `public/bridge/action-bridge.html`.
+- **Two-Agent Open Agentic Web Runtime (Headless inside `ChatWidget`)**: Enabling BYOK in the chat popup's **⚙ Settings** panel validates your key, ranks provider models (`config.json` `byok`), and executes `portfolio_concierge` → `evidence_specialist` headlessly via `/runtime/index.js`, grounded in `public/site-actions.js` and `public/bridge/action-bridge.html` with zero duplicated tool logic.
 - **Hardened Server-Side Chat Proxy (`server/chat_proxy.py`)**: Holds the Gemini API key in `.env`, pools connections via a shared `httpx.AsyncClient`, enforces CORS/Origin rules for browser callers, applies a TTL-evicting per-IP token bucket + per-IP daily cap (`30/day`) + global daily quota (`500/day` with 80% warning logs), and returns HTTP `503` immediately when concurrency capacity is full. Non-browser callers that omit `Origin` are gated by nginx `limit_req`, per-IP limits, and the global quota.
 - **Privacy, Self-Hosted Fonts & German Legal Compliance**: Self-hosts all 4 `@fontsource` font families (zero requests to `fonts.googleapis.com`), loads no Google Analytics or tracking cookies, and generates `/impressum.html` (§ 5 DDG) and `/datenschutz.html` (GDPR / DSGVO, naming hosting, log retention, and Google Gemini API Art. 44 ff. transfer basis).
 - **Accessibility & Dark Mode**: WCAG 2.1 AA checked with Playwright + axe-core in both light and dark modes, persistent dark chrome surfaces, keyboard focus retention during chat streaming, and `prefers-reduced-motion` support.

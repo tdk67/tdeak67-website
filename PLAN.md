@@ -51,9 +51,9 @@ Copy the official `skills/agentify-website/runtime/` into `public/runtime/` and 
 
 ## 4. Browser-Native BYOK Assistant UI (MVP Spec §4)
 
-- **Mount a browser-native Open Agentic Web assistant** (`#assistant` section in `components/AssistantSection.tsx` with `#agent-app` slots + dynamic `/site.js` boot of `public/runtime/index.js` and `public/site-actions.js`), styled to match the paper/ink/accent theme (including dark mode).
-- **Supports visitor BYOK** (Otari, OpenRouter, Google AI Studio, OpenAI, Anthropic, or custom OpenAI-compatible endpoint) stored in `localStorage`, so visitors and external agents run the two-agent network directly in-browser at zero host inference cost.
-- Keep `ChatWidget.tsx` strictly for the server-side Gemini proxy (`/api/chat`) so there is zero duplicate BYOK loop.
+- **Integrate BYOK + Open Agentic Web runtime inside `ChatWidget`** (`components/ByokSettingsPanel.tsx` + `services/byokService.ts`), driving the official two-agent `Engine` (`/runtime/index.js` + `/tdeak67_portfolio.network.json` + `/site-actions.js`) headlessly with zero main-page clutter and zero duplicated tool definitions.
+- **Supports visitor BYOK** (Otari, OpenRouter, OpenAI, or custom OpenAI-compatible HTTPS endpoint) with API key validation, ranked model selection, and `localStorage` persistence.
+- Default visitors with no key continue using the server-side Gemini proxy (`/api/chat`) seamlessly in the same popup.
 
 ---
 
@@ -70,6 +70,6 @@ Update `nginx-docker.conf` to fix three cross-origin blockers:
 
 - [x] `node scripts/build-network.mjs --check` passes with zero errors or warnings.
 - [x] `npm run build` (`prebuild` + `tsc && vite build`) outputs all required static files into `dist/`.
-- [x] Local runtime & browser verification (Playwright + axe-core): `#assistant` mounts `tdeak67_portfolio` (`portfolio_concierge` front agent) with all 5 `website_*` actions connected, zero console/page errors, zero remote font requests, and WCAG 2.1 AA pass in light & dark mode. (Live LLM BYOK prompt execution with a visitor key remains optional manual verification on the live site.)
+- [x] Local BYOK & headless runtime verification (Playwright + axe-core): enabling BYOK inside `ChatWidget` ⚙ Settings validates the key, populates ranked models, executes `tdeak67_portfolio` (`portfolio_concierge`, all 5 `website_*` actions) via `/runtime/index.js`, passes WCAG 2.1 AA in light & dark mode, and leaks zero `sly_data` or remote fonts.
 - [x] Cross-origin bridge check (Playwright `localhost:4173` → `127.0.0.1:4173/bridge/action-bridge.html`): iframe loads cleanly with `bridge/agent-manifest.json` actions and zero `sly_data` or key leaks.
 - [ ] Deploy & re-check headers (`curl -I`) on `https://tdeak67.com/agent-manifest.json` and `https://tdeak67.com/bridge/action-bridge.html`.

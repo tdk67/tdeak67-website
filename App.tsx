@@ -3,7 +3,6 @@ import ChatWidget from './components/ChatWidget';
 import SkillsSection from './components/SkillsSection';
 import ExperienceSection from './components/ExperienceSection';
 import ProjectsSection from './components/ProjectsSection';
-import AssistantSection from './components/AssistantSection';
 import { FlyRankBadge } from './components/FlyRankBadge';
 import {
   CERTIFICATIONS,
@@ -85,7 +84,6 @@ const App: React.FC = () => {
               <a href="#experience" className="text-ink-2 hover:text-accent font-medium text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-accent rounded-sm">Experience</a>
               <a href="#skills" className="text-ink-2 hover:text-accent font-medium text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-accent rounded-sm">Skills</a>
               <a href="#credentials" className="text-ink-2 hover:text-accent font-medium text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-accent rounded-sm">Credentials</a>
-              <a href="#assistant" className="text-ink-2 hover:text-accent font-medium text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-accent rounded-sm">Assistant</a>
 
               <a
                 href={PROFILE_DATA.linkedinUrl}
@@ -130,7 +128,6 @@ const App: React.FC = () => {
             <a href="#experience" onClick={closeMobileMenu} className="block px-3 py-2 text-base font-medium text-ink hover:text-accent">Experience</a>
             <a href="#skills" onClick={closeMobileMenu} className="block px-3 py-2 text-base font-medium text-ink hover:text-accent">Skills</a>
             <a href="#credentials" onClick={closeMobileMenu} className="block px-3 py-2 text-base font-medium text-ink hover:text-accent">Credentials</a>
-            <a href="#assistant" onClick={closeMobileMenu} className="block px-3 py-2 text-base font-medium text-ink hover:text-accent">Assistant</a>
             <a href={PROFILE_DATA.linkedinUrl} onClick={closeMobileMenu} target="_blank" rel="noopener noreferrer" className="block px-3 py-2 text-base font-bold text-accent">LinkedIn Profile</a>
           </nav>
         )}
@@ -342,9 +339,6 @@ const App: React.FC = () => {
             </div>
           </div>
         </section>
-
-        {/* Browser-Native Two-Agent Open Agentic Web Runtime */}
-        <AssistantSection />
       </main>
 
       {/* Footer (uses persistent dark chrome tokens in both light and dark modes) */}

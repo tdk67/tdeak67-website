@@ -25,11 +25,11 @@
    - Host nginx enforces `limit_req` (`6r/m`, `burst=3`), then proxies to `127.0.0.1:8020/v1/chat`.
    - `chat_proxy.py` validates payload structure, checks browser `Origin`/`Referer` when present, applies a TTL-evicting per-IP token bucket + per-IP daily quota (`30/day`) + global daily quota (`500/day`, logging a warning once at 80%), acquires the concurrency semaphore up front (returning HTTP `503` if busy), and streams Gemini SSE chunks through a shared `httpx.AsyncClient`.
 
-2. **Open Agentic Web Two-Agent Runtime (`#assistant` → `#agent-app` + `/site.js` + `public/runtime/`)**:
-   - Lazily booted via `IntersectionObserver` (or immediately on `#assistant` hash / `"Use Open Agent Network"` click).
-   - Loads `public/agent-manifest.json` and `public/tdeak67_portfolio.network.json`.
-   - Orchestrates `portfolio_concierge` → `evidence_specialist`, grounded in `public/site-actions.js` (`get_profile_summary`, `list_projects`, `get_experience_and_skills`, `get_contact_and_links`, `navigate_to_section`).
-   - Visitor BYOK keys are stored only in browser `localStorage` and sent directly to the visitor's chosen router (`Otari`, `OpenRouter`, `Google AI Studio`, `OpenAI`, `Anthropic`, or a custom HTTPS endpoint).
+2. **Open Agentic Web Two-Agent Runtime (Headless in `ChatWidget` BYOK Mode)**:
+   - Triggered inside the floating `ChatWidget` popup when the visitor enables BYOK in **⚙ Settings** (`components/ByokSettingsPanel.tsx` + `services/byokService.ts`).
+   - Validates the visitor's API key (including OpenRouter `/auth/key` and Otari `otk_v1_eu_` EU gateway routing) and ranks top provider models via `config.json` `byok` rules.
+   - Dynamically imports `Engine` and `TraceBus` from `/runtime/index.js`, loads `public/agent-manifest.json` and `public/tdeak67_portfolio.network.json`, and streams `portfolio_concierge` → `evidence_specialist` grounded in `public/site-actions.js` (`get_profile_summary`, `list_projects`, `get_experience_and_skills`, `get_contact_and_links`, `navigate_to_section`) with zero duplicated tool implementations.
+   - Visitor BYOK keys are stored only in browser `localStorage` and sent directly to the visitor's chosen router (`Otari`, `OpenRouter`, `OpenAI`, or a custom HTTPS OpenAI-compatible endpoint).
    - Both agents declare empty `allow.to_downstream.sly_data` and `allow.to_upstream.sly_data` lists (deny-by-default private context).
 
 ---

@@ -67,6 +67,67 @@
       "pool": 30
     }
   },
+  "byok": {
+    "defaultProvider": "otari",
+    "maxListedModels": 20,
+    "maxPerSupplier": 3,
+    "supplierOrder": [
+      "deepseek",
+      "google",
+      "anthropic",
+      "qwen",
+      "openai",
+      "meta-llama",
+      "mistralai",
+      "x-ai"
+    ],
+    "cheapFastKeywords": [
+      "flash",
+      "haiku",
+      "mini",
+      "nano",
+      "lite",
+      "hydrogen",
+      "fast",
+      "chat"
+    ],
+    "excludeModelSubstrings": [
+      "embed",
+      "whisper",
+      "tts",
+      "dall-e",
+      "moderation",
+      ":free",
+      ":batch",
+      ":tee",
+      ":nitro",
+      ":extended",
+      "vision-exp"
+    ],
+    "providers": {
+      "otari": {
+        "label": "Otari",
+        "baseUrl": "https://api.otari.ai/api/v1",
+        "euBaseUrl": "https://eu.api.otari.ai/api/v1",
+        "defaultModel": "deepseek-v4-flash"
+      },
+      "openrouter": {
+        "label": "OpenRouter",
+        "baseUrl": "https://openrouter.ai/api/v1",
+        "defaultModel": "deepseek/deepseek-v4-flash"
+      },
+      "openai": {
+        "label": "OpenAI",
+        "baseUrl": "https://api.openai.com/v1",
+        "defaultModel": "gpt-5-mini"
+      },
+      "custom": {
+        "label": "Custom OpenAI-compatible",
+        "baseUrl": "https://api.otari.ai/api/v1",
+        "defaultModel": "deepseek-v4-flash"
+      }
+    }
+  },
   "cli": {
     "cvParserModel": "gemini-2.5-flash",
     "geminiApiBaseUrl": "https://generativelanguage.googleapis.com/v1beta/models"

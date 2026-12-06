@@ -5,7 +5,7 @@ import {
   getContactAndLinks,
 } from "./portfolio-store.js";
 
-const SECTIONS = ["about", "projects", "experience", "skills", "credentials", "assistant"];
+const SECTIONS = ["about", "projects", "experience", "skills", "credentials"];
 
 export function registerActions(actions) {
   actions.register({
@@ -73,7 +73,7 @@ export function registerActions(actions) {
   actions.register({
     name: "navigate_to_section",
     description:
-      "Scroll the page smoothly to a specific portfolio section: about, projects, experience, skills, credentials, or assistant.",
+      "Scroll the page smoothly to a specific portfolio section: about, projects, experience, skills, or credentials.",
     effect: "write",
     inputSchema: {
       type: "object",
