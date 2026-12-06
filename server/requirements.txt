@@ -2,3 +2,7 @@ fastapi==0.141.1
 starlette==1.6.0
 uvicorn[standard]==0.52.3
 httpx==0.28.1
+
+# Test dependencies (required for `pytest tests/test_chat_proxy.py` in CI)
+pytest==9.2.0
+pytest-asyncio==1.5.0
