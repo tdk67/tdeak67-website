@@ -30,6 +30,7 @@ if (!rootElement) {
   throw new Error('Could not find root element to mount to');
 }
 
+rootElement.replaceChildren();
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>

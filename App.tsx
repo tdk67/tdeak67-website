@@ -281,7 +281,7 @@ const App: React.FC = () => {
                 Certifications &amp; Credentials
               </h2>
               <span className="font-hand text-2xl text-accent absolute -top-6 -right-12 transform rotate-6 hidden sm:block select-none">
-                verified
+                2025–2026
               </span>
             </div>
 

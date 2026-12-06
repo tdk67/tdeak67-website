@@ -5,6 +5,15 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`WCAG 2.1 AA across main page, chat conversation, BYOK settings, and legal pages (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
 
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' || msg.type() === 'warning') {
+        consoleErrors.push(`${msg.type()}: ${msg.text()}`);
+      }
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
     const externalFontRequests: string[] = [];
     page.on('request', (req) => {
       const url = req.url();
@@ -16,14 +25,16 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/chat', async (route) => {
       await route.fulfill({
         status: 200,
-        contentType: 'text/plain',
-        body: 'Tamas has over 23 years at LHS/Ericsson.',
+        contentType: 'application/x-ndjson',
+        body: `${JSON.stringify({ t: 'Tamas has over 23 years at LHS/Ericsson.' })}\n`,
       });
     });
 
     await page.goto('/');
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('#assistant')).toHaveCount(0);
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
 
     // 1. Main page axe check
     const pageAxe = await new AxeBuilder({ page })
@@ -79,8 +90,8 @@ test('ChatWidget retains input focus, handles Escape cleanly, and does not persi
     }
     await route.fulfill({
       status: 200,
-      contentType: 'text/plain',
-      body: 'Tamas has over 23 years of experience at LHS/Ericsson.',
+      contentType: 'application/x-ndjson',
+      body: `${JSON.stringify({ t: 'Tamas has over 23 years of experience at LHS/Ericsson.' })}\n`,
     });
   });
 
@@ -158,6 +169,7 @@ test('ChatWidget BYOK validates key, delegates across two agents, isolates key, 
   // Step 3: evidence_specialist summarizes grounded projects back to portfolio_concierge
   // Step 4: portfolio_concierge delivers final grounded reply to visitor
   let completionStep = 0;
+  let capturedToolContent = '';
   await page.route('https://api.otari.ai/api/v1/chat/completions', async (route) => {
     completionStep++;
     const payload = route.request().postDataJSON() as { messages?: Array<{ role: string; content?: string }> };
@@ -228,9 +240,9 @@ test('ChatWidget BYOK validates key, delegates across two agents, isolates key, 
     }
 
     if (completionStep === 3) {
-      // Verify real projects.json data reached evidence_specialist via website_list_projects
+      // Capture real projects.json data sent to evidence_specialist via website_list_projects
       const toolMsg = (payload.messages || []).find((m) => m.role === 'tool');
-      expect(toolMsg?.content).toContain('decision-model-audio');
+      capturedToolContent = toolMsg?.content ?? '';
       await route.fulfill({
         status: 200,
         contentType: 'text/event-stream',
@@ -268,6 +280,7 @@ test('ChatWidget BYOK validates key, delegates across two agents, isolates key, 
   await expect(page.locator('#chat-window')).toContainText('Song Analyser (Gemini Decision-1)');
   await expect(input).toBeFocused();
   expect(completionStep).toBe(4);
+  expect(capturedToolContent).toContain('decision-model-audio');
 
   // Key isolation: Authorization header went ONLY to the selected BYOK router
   expect(authHeadersSeen.length).toBeGreaterThan(0);

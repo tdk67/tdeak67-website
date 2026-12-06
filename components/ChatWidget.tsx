@@ -33,7 +33,7 @@ const ChatWidget: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      text: "Hello! I'm Tamas's AI assistant. Ask me about his experience with Agentic AI, his work at LHS/Ericsson, or his technical skills.\n\n*Tip: You can also bring your own API key (BYOK) via the **⚙ Settings** button above to run the two-agent Open Agentic Web network directly in your browser.*",
+      text: "Hello! I'm Tamas's AI assistant. Ask me about his backend engineering experience at LHS/Ericsson, recent AI projects, or technical skills.\n\n*Optional: Open **⚙ Settings** above if you prefer to connect your own API key (BYOK).*",
     },
   ]);
   const [inputValue, setInputValue] = useState('');

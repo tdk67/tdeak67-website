@@ -71,6 +71,7 @@ function portfolioDataPlugin(): Plugin {
         '@type': 'Person',
         name,
         url: baseUrl,
+        email: `mailto:${requireField(p.email, 'profile.email')}`,
         image: `${baseUrl}/og-image.jpg`,
         jobTitle: title,
         description: summary,
@@ -87,10 +88,15 @@ function portfolioDataPlugin(): Plugin {
 
       const serviceLd = {
         '@context': 'https://schema.org',
-        '@type': 'ProfessionalService',
+        '@type': 'Service',
         name: `${name} – AI & Solution Consulting`,
         description: `${title} based in ${location}.`,
         url: baseUrl,
+        provider: {
+          '@type': 'Person',
+          name,
+          url: baseUrl,
+        },
         areaServed: [
           { '@type': 'State', name: requireField(addr.region, 'profile.address.region') },
           { '@type': 'Country', name: requireField(addr.country, 'profile.address.country') },
@@ -148,7 +154,10 @@ function portfolioDataPlugin(): Plugin {
 
       const expHtml = (data.experiences || [])
         .map((exp: { role: string; company: string; period: string; employmentType?: string; location?: string; details?: string[] }) => {
-          const empType = exp.employmentType ? ` [${escapeHtml(exp.employmentType)}]` : '';
+          const empType =
+            exp.employmentType && !exp.role.toLowerCase().includes(exp.employmentType.toLowerCase())
+              ? ` [${escapeHtml(exp.employmentType)}]`
+              : '';
           const loc = exp.location ? ` · ${escapeHtml(exp.location)}` : '';
           const bullets = (exp.details || []).length
             ? `\n          <ul>${(exp.details || []).map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`
@@ -164,8 +173,7 @@ function portfolioDataPlugin(): Plugin {
         )
         .join('\n        ');
 
-      const noscript = `<noscript>
-      <main style="max-width:760px;margin:2rem auto;padding:1rem;font-family:system-ui,sans-serif;line-height:1.6;">
+      const staticMainHtml = `<main class="max-w-3xl mx-auto px-6 py-12 space-y-6 font-sans leading-relaxed">
         <h1>${escapeHtml(name)} — ${escapeHtml(title)}</h1>
         <p><strong>Location:</strong> ${escapeHtml(location)} | <strong>Availability:</strong> ${escapeHtml(p.availability)}</p>
         <p>${escapeHtml(summary)}</p>
@@ -190,7 +198,7 @@ function portfolioDataPlugin(): Plugin {
           <a href="${escapeHtml(p.linkedinUrl)}">LinkedIn</a> ·
           <a href="${escapeHtml(p.portfolioUrl)}">Portfolio</a> ·
           <a href="${escapeHtml(p.githubUrl)}">GitHub</a> ·
-          <a href="mailto:${escapeHtml(p.email)}">${escapeHtml(p.email)}</a>
+          <a href="mailto:${escapeHtml(p.email)}">Contact via Email (${escapeHtml(p.email)})</a>
         </p>
         <p>
           <a href="/agent-manifest.json">Agent Manifest</a> ·
@@ -201,16 +209,18 @@ function portfolioDataPlugin(): Plugin {
           <a href="/impressum.html">Impressum</a> ·
           <a href="/datenschutz.html">Datenschutz</a>
         </p>
-      </main>
-    </noscript>`;
+      </main>`;
 
       if (!html.includes('<!-- PORTFOLIO_HEAD_INJECT -->')) {
         throw new Error('index.html is missing <!-- PORTFOLIO_HEAD_INJECT --> marker.');
       }
+      if (!html.includes('<div id="root"></div>')) {
+        throw new Error('index.html is missing <div id="root"></div> mount point.');
+      }
 
       return html
         .replace('<!-- PORTFOLIO_HEAD_INJECT -->', headTags)
-        .replace('<div id="root"></div>', `<div id="root"></div>\n    ${noscript}`);
+        .replace('<div id="root"></div>', `<div id="root">\n      ${staticMainHtml}\n    </div>`);
     },
   };
 }

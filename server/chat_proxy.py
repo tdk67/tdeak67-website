@@ -34,7 +34,6 @@ if not logger.handlers:
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR.parent / "config.json"
-STREAM_ERROR_SENTINEL = "\n__CHAT_PROXY_ERROR__"
 
 
 def load_proxy_config(config_path: Path = CONFIG_PATH) -> dict[str, Any]:
@@ -412,8 +411,8 @@ def create_app(
                 stream_closed = True
                 try:
                     await stream_cm.__aexit__(None, None, None)
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as exc:  # noqa: BLE001
+                    logger.debug("Error closing upstream stream: %s", type(exc).__name__, exc_info=exc)
 
         async def cleanup_once() -> None:
             await close_stream_once()
@@ -452,19 +451,19 @@ def create_app(
                                 if isinstance(part, dict)
                             )
                             if text:
-                                yield text
+                                yield json.dumps({"t": text}, ensure_ascii=False) + "\n"
                         except (json.JSONDecodeError, KeyError, IndexError, AttributeError, TypeError) as exc:
                             logger.warning("Skipped malformed SSE chunk: %s", type(exc).__name__)
                             continue
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Upstream streaming interrupted: %s", type(exc).__name__)
-                yield STREAM_ERROR_SENTINEL
+                yield json.dumps({"error": "The AI stream was interrupted. Please try again."}, ensure_ascii=False) + "\n"
             finally:
                 await cleanup_once()
 
         return StreamingResponse(
             gen(),
-            media_type="text/plain",
+            media_type="application/x-ndjson",
             background=BackgroundTask(cleanup_once),
         )
 

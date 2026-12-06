@@ -46,7 +46,11 @@ jobs:
           test -f dist/impressum.html
           test -f dist/datenschutz.html
           grep -q 'rel="alternate" type="application/json" href="/agent-manifest.json"' dist/index.html
-          if grep -qiE 'googletagmanager|fonts\.googleapis\.com|PyTorch|TensorFlow|worksFor' dist/index.html; then
+          grep -q '<div id="root">' dist/index.html
+          grep -q '<main ' dist/index.html
+          grep -q 'mailto:' dist/index.html
+          grep -q '"@type": "Service"' dist/index.html
+          if grep -qiE 'googletagmanager|fonts\.googleapis\.com|PyTorch|TensorFlow|worksFor|ProfessionalService|<noscript' dist/index.html; then
             echo "Found forbidden content in dist/index.html"
             exit 1
           fi

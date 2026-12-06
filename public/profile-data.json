@@ -7,7 +7,7 @@
     "cardRole": "Senior Solution Consultant",
     "primaryEmployerLabel": "LHS/Ericsson",
     "areaServedLabel": "Europe & Remote Worldwide",
-    "headlineBadge": "ENTERPRISE SYSTEMS ARCHITECT & AGENTIC AI",
+    "headlineBadge": "ENTERPRISE BACKEND SYSTEMS & AGENTIC AI",
     "heroNote": "30 years in software engineering",
     "location": "Dietzenbach, Hessen, Germany",
     "shortLocation": "Hessen, Germany & Remote Worldwide",
@@ -91,9 +91,9 @@
       "highlightBadge": "23+ Years at LHS / Ericsson: Tech Lead, Billing & Automation",
       "details": [
         "Initial employment with LHS Telecommunications GmbH, acquired by Ericsson.",
-        "Automated Testing / Tech Lead (Apr 2023 – Apr 2025 & Aug 2019 – Sep 2020): Led a technical team developing and migrating data-driven automated tests for CBEV (Charging and Billing Evolved) and BSCS using Python, Robot Framework, and ESSVT; introduced prototype AI-assisted test-case ideas.",
+        "Automated Testing / Tech Lead (Apr 2023 – Apr 2025 & Aug 2019 – Sep 2020): Led a technical team developing and migrating data-driven automated tests for core billing systems (CBEV, Ericsson Billing) using Python, Robot Framework, and ESSVT; introduced prototype AI-assisted test-case ideas.",
         "ECA (Ericsson Customer Acceptance) / Blockchain Backend (Jul 2021 – Mar 2023): Developed backend acceptance automation and validation flows as part of a specialized Scrum team using Kotlin, Spring Boot, PostgreSQL, and Corda R3.",
-        "Senior Consultant – BSCS Consultancy & Performance Tuning (Sep 2019 – Jul 2021): Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan) and resolved complex performance bottlenecks in Ericsson Billing applications.",
+        "Senior Consultant – BSCS Consultancy & Performance Tuning (Sep 2019 – Jul 2021, in parallel with Tech Lead assignment): Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan) and resolved complex performance bottlenecks in Ericsson Billing applications.",
         "Senior Consultant – Customer & Production Support (Apr 2018 – Jul 2019): Expert go-live support and critical production troubleshooting for Java-based customer care and rule-based finance modules.",
         "T-Mobile USA On-site & Remote Support (2014 – Mar 2018): Delivered key technical support and deep BSCS expertise during major billing modernization, collaborating with international teams in Brazil and India.",
         "R&D Senior Developer (Jan 2011 – Dec 2013): Scrum development of BSSF customer care server and Microsoft Dynamics CRM plug-in using Java, C#, JavaScript, and REST; completed a 3-month knowledge-transfer and mentoring assignment in Chennai, India.",
@@ -164,12 +164,6 @@
       "issued": "Sep 2025",
       "id": "PSCEX6LEQ",
       "description": "Focus: Agentic AI, Generative AI, and intelligent automation using LLMs and orchestration frameworks."
-    },
-    {
-      "name": "Generative AI Mastermind",
-      "issuer": "Outskill",
-      "issued": "2025",
-      "description": "Certificate of completion for applied Generative AI workflows and prompt engineering."
     }
   ]
 }

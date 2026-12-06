@@ -12,11 +12,11 @@
       "longitude": 8.7756
     },
     "legal": {
-      "hostingProvider": "Self-managed Virtual Private Server (EU / Germany)",
+      "hostingProvider": "Hostinger (Hostinger International Ltd., Virtual Private Server, EU)",
       "logRetentionDays": 14,
       "aiProcessor": "Google Ireland Limited / Google LLC (Google Gemini API)",
       "aiTransferBasis": "EU-U.S. Data Privacy Framework & EU Standard Contractual Clauses (Art. 44 ff. GDPR)",
-      "geminiTierNote": "Prompts are processed under Google's Gemini API Terms of Service; visitors should not enter sensitive personal data into the chat."
+      "geminiTierNote": "The site proxy uses a paid Google Gemini API tier (under Google's paid Gemini API Terms, prompts and responses are not used to train Google models); visitors should still avoid entering sensitive personal data into the chat."
     }
   },
   "chatLimits": {
@@ -30,7 +30,7 @@
   },
   "chatClient": {
     "endpoint": "/api/chat",
-    "providerLabel": "Powered by Gemini (Site Proxy)"
+    "providerLabel": "Answers from this site's data"
   },
   "proxy": {
     "bindHost": "127.0.0.1",

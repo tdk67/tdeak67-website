@@ -24,7 +24,7 @@ Senior Solution Consultant with 30 years of software engineering experience, inc
 - Email: t_deak@hotmail.com
 
 ## Open Agentic Web & Structured Data
-- Agent Manifest (Profile 0.3): https://tdeak67.com/agent-manifest.json
+- Agent Manifest (Profile 0.3 artifacts; BYOK-only browser network, external peer loading disabled): https://tdeak67.com/agent-manifest.json
 - Two-Agent Network Definition: https://tdeak67.com/tdeak67_portfolio.network.json
 - Linked Networks Registry: https://tdeak67.com/links.json
 - Action Bridge (for external peer sites): https://tdeak67.com/bridge/action-bridge.html
@@ -38,7 +38,7 @@ Senior Solution Consultant with 30 years of software engineering experience, inc
 - Databases & Systems: PostgreSQL, Oracle DB, Linux, Unix, Windows
 
 ## Experience
-- AI Engineer Internship [Internship] at FlyRank AI (Jul 2026 – Sep 2026) — Remote
+- AI Engineer Internship at FlyRank AI (Jul 2026 – Sep 2026) — Remote
   - Completed Backend AI Engineering and AI Fluency internship programs focusing on hands-on assignments in LLM applications, AI agents, and workflow automation.
   - Participated in technical webinars and mentoring sessions on AI engineering and software development.
 
@@ -53,9 +53,9 @@ Senior Solution Consultant with 30 years of software engineering experience, inc
 
 - Senior Solution Consultant [Full-time] at LHS / Ericsson (Nov 2001 – Apr 2025) — Germany
   - Initial employment with LHS Telecommunications GmbH, acquired by Ericsson.
-  - Automated Testing / Tech Lead (Apr 2023 – Apr 2025 & Aug 2019 – Sep 2020): Led a technical team developing and migrating data-driven automated tests for CBEV (Charging and Billing Evolved) and BSCS using Python, Robot Framework, and ESSVT; introduced prototype AI-assisted test-case ideas.
+  - Automated Testing / Tech Lead (Apr 2023 – Apr 2025 & Aug 2019 – Sep 2020): Led a technical team developing and migrating data-driven automated tests for core billing systems (CBEV, Ericsson Billing) using Python, Robot Framework, and ESSVT; introduced prototype AI-assisted test-case ideas.
   - ECA (Ericsson Customer Acceptance) / Blockchain Backend (Jul 2021 – Mar 2023): Developed backend acceptance automation and validation flows as part of a specialized Scrum team using Kotlin, Spring Boot, PostgreSQL, and Corda R3.
-  - Senior Consultant – BSCS Consultancy & Performance Tuning (Sep 2019 – Jul 2021): Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan) and resolved complex performance bottlenecks in Ericsson Billing applications.
+  - Senior Consultant – BSCS Consultancy & Performance Tuning (Sep 2019 – Jul 2021, in parallel with Tech Lead assignment): Stabilized production environments for international clients (Morocco, Saudi Arabia, Sudan) and resolved complex performance bottlenecks in Ericsson Billing applications.
   - Senior Consultant – Customer & Production Support (Apr 2018 – Jul 2019): Expert go-live support and critical production troubleshooting for Java-based customer care and rule-based finance modules.
   - T-Mobile USA On-site & Remote Support (2014 – Mar 2018): Delivered key technical support and deep BSCS expertise during major billing modernization, collaborating with international teams in Brazil and India.
   - R&D Senior Developer (Jan 2011 – Dec 2013): Scrum development of BSSF customer care server and Microsoft Dynamics CRM plug-in using Java, C#, JavaScript, and REST; completed a 3-month knowledge-transfer and mentoring assignment in Chennai, India.
@@ -72,7 +72,6 @@ Senior Solution Consultant with 30 years of software engineering experience, inc
 - Backend AI Engineering — FlyRank AI (Sep 2026) [ID: FR-D11-4D4CF-AB0FB]: Completed the Backend AI Engineering Internship Program (Jul 2026 – Sep 2026).
 - AI Engineering Fellowship — Outskill (Mar 2026): 6-month program covering Prompt Engineering, RAGs, Multimodal AI, and Agentic AI.
 - Agentic AI Engineer — Edureka (Sep 2025) [ID: PSCEX6LEQ]: Focus: Agentic AI, Generative AI, and intelligent automation using LLMs and orchestration frameworks.
-- Generative AI Mastermind — Outskill (2025): Certificate of completion for applied Generative AI workflows and prompt engineering.
 
 ## Featured Projects
 - Robot Test Wizard: Cloud-ready test automation framework on Robot Framework 7.x & Playwright, where AI agents generate grounded, hallucination-free test suites. (LinkedIn post: https://www.linkedin.com/posts/tdeak67_generating-robot-framework-tests-using-coding-ugcPost-7519538487663009792-bQ8J/ | GitHub: https://github.com/tdk67/robot-test-wizard)

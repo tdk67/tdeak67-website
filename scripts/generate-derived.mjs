@@ -33,6 +33,12 @@ export const BANNED_UNVERIFIED_TERMS = [
   'machine learning model development',
 ];
 
+function formatEmploymentTag(role, employmentType) {
+  if (!employmentType) return '';
+  if (role.toLowerCase().includes(employmentType.toLowerCase())) return '';
+  return ` [${employmentType}]`;
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -145,7 +151,7 @@ export function renderLlmsTxt(profileData, projects, config) {
 
   const expLines = profileData.experiences
     .map((exp) => {
-      const empType = exp.employmentType ? ` [${exp.employmentType}]` : '';
+      const empType = formatEmploymentTag(exp.role, exp.employmentType);
       const loc = exp.location ? ` — ${exp.location}` : '';
       const bullets = (exp.details || []).map((d) => `  - ${d}`).join('\n');
       return `- ${exp.role}${empType} at ${exp.company} (${exp.period})${loc}${bullets ? `\n${bullets}` : ''}`;
@@ -199,7 +205,7 @@ ${p.summary}
 - Email: ${p.email}
 
 ## Open Agentic Web & Structured Data
-- Agent Manifest (Profile 0.3): ${baseUrl}/agent-manifest.json
+- Agent Manifest (Profile 0.3 artifacts; BYOK-only browser network, external peer loading disabled): ${baseUrl}/agent-manifest.json
 - Two-Agent Network Definition: ${baseUrl}/tdeak67_portfolio.network.json
 - Linked Networks Registry: ${baseUrl}/links.json
 - Action Bridge (for external peer sites): ${baseUrl}/bridge/action-bridge.html
@@ -237,7 +243,7 @@ export function renderSystemPrompt(profileData, projects, config) {
 
   const expBlock = profileData.experiences
     .map((e, i) => {
-      const empType = e.employmentType ? ` [${e.employmentType}]` : '';
+      const empType = formatEmploymentTag(e.role, e.employmentType);
       const header = `${i + 1}. ${e.role}${empType} at ${e.company}${e.location ? `, ${e.location}` : ''} (${e.period})`;
       const bullets = (e.details || []).map((d) => `   - ${d}`).join('\n');
       return `${header}\n${bullets}`;

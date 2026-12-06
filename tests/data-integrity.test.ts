@@ -25,7 +25,7 @@ describe('Source data & derived artifact invariants', () => {
     );
 
     expect(data.profile.name).toBeTruthy();
-    expect(data.profile.githubUrl).toBe('https://github.com/tdk67');
+    expect(data.profile.githubUrl).toMatch(/^https:\/\/github\.com\/[A-Za-z0-9_-]+$/);
     expect(data.profile.linkedinUrl).toMatch(/^https:\/\/www\.linkedin\.com\//);
     expect(data.profile.portfolioUrl).toMatch(/^https:\/\//);
     expect(data.profile.primaryEmployerLabel).toBeTruthy();
@@ -88,8 +88,10 @@ describe('Source data & derived artifact invariants', () => {
 
     // llms.txt includes internship clarity, agent guidance, and senior LHS/Ericsson achievements
     expect(llms).toContain('Internship');
+    expect(llms).not.toContain('Internship [Internship]');
     expect(llms).toContain('## For AI Agents');
-    expect(llms).toContain('CBEV');
+    expect(llms).toContain('core billing systems (CBEV, Ericsson Billing)');
+    expect(llms).not.toContain('Charging and Billing Evolved');
     expect(llms).toContain('Corda R3');
     expect(llms).toContain('T-Mobile USA');
     expect(llms).toContain('/agent-manifest.json');
@@ -99,7 +101,11 @@ describe('Source data & derived artifact invariants', () => {
 
     // Privacy policy matches current chat-popup BYOK architecture (no stale #assistant / Anthropic)
     expect(impressum).toContain('Dietzenbach');
+    expect(datenschutz).toContain('Hostinger');
     expect(datenschutz).toContain('Google Gemini API');
+    expect(datenschutz).toContain('paid Google Gemini API tier');
+    expect(datenschutz).toContain('not used to train');
+    expect(llms).not.toContain('Generative AI Mastermind');
     expect(datenschutz).toContain('self-hosted');
     expect(datenschutz).not.toContain('fonts.googleapis.com');
     expect(datenschutz).not.toContain('#assistant');

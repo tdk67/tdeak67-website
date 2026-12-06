@@ -74,7 +74,9 @@ def test_origin_and_deep_referer_enforcement():
             json={"message": "Hello"},
         )
         assert good.status_code == 200
-        assert good.text == "Hi there"
+        assert "application/x-ndjson" in good.headers["content-type"]
+        good_frames = [json.loads(line) for line in good.text.strip().splitlines() if line.strip()]
+        assert "".join(frame.get("t", "") for frame in good_frames) == "Hi there"
 
         deep_referer = client.post(
             "/v1/chat",
@@ -82,7 +84,8 @@ def test_origin_and_deep_referer_enforcement():
             json={"message": "Hello"},
         )
         assert deep_referer.status_code == 200
-        assert deep_referer.text == "Hi there"
+        deep_frames = [json.loads(line) for line in deep_referer.text.strip().splitlines() if line.strip()]
+        assert "".join(frame.get("t", "") for frame in deep_frames) == "Hi there"
 
 
 def test_malformed_payloads_return_400_not_500():
@@ -258,3 +261,29 @@ async def test_rate_limiter_lru_and_ttl_eviction():
     clock.now = 40.0
     await limiter.check_and_consume("ip4")
     assert list(limiter._buckets.keys()) == ["ip4"]
+
+
+def test_mid_stream_error_emits_ndjson_error_frame_and_releases_semaphore():
+    class FailingMidStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'data: {"candidates":[{"content":{"parts":[{"text":"Start"}]}}]}\n\n'
+            raise RuntimeError("simulated mid-stream disconnect")
+
+    class MidStreamTransport(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, stream=FailingMidStream())
+
+    cfg = _make_test_config()
+    app = chat_proxy.create_app(
+        proxy_config=cfg,
+        api_key="test-key",
+        system_instruction="Test prompt",
+        http_transport=MidStreamTransport(),
+    )
+    with TestClient(app) as client:
+        resp = client.post("/v1/chat", json={"message": "Hello"})
+        assert resp.status_code == 200
+        frames = [json.loads(line) for line in resp.text.strip().splitlines() if line.strip()]
+        assert frames[0] == {"t": "Start"}
+        assert "error" in frames[1]
+        assert app.state.concurrency_sem._value == cfg["globalLimits"]["maxConcurrentRequests"]

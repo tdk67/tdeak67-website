@@ -1,6 +1,6 @@
 # Open Agentic Web Plan for `tdeak67.com`
 
-**Goal:** Make `https://tdeak67.com` conform to the **Worldwide Agentic Web MVP Spec (Profile 0.3)** so both human visitors and external AI agents can query Tamas Deak's background, skills, and projects—and be guided directly to **LinkedIn** (`https://www.linkedin.com/in/tdeak67`) and **Portfolio** (`https://portfolio.taskmind-ai.com`)—while keeping CV/project updates **100% data-driven** (zero code or `.hocon` edits when CV data changes).
+**Goal:** Publish **Worldwide Agentic Web MVP Spec (Profile 0.3)** artifacts on `https://tdeak67.com` (BYOK-only two-agent browser network with external peer loading disabled) so both human visitors and external AI agents can query Tamas Deak's background, skills, and projects—and be guided directly to **LinkedIn** (`https://www.linkedin.com/in/tdeak67`) and **Portfolio** (`https://portfolio.taskmind-ai.com`)—while keeping CV/project updates **100% data-driven** (zero code or `.hocon` edits when CV data changes).
 
 ---
 
@@ -12,7 +12,7 @@ Currently, CV data lives in `constants.ts` and projects live in `projects.json`.
    - `public/profile-data.json`: `profile` (name, title, location, availability, email, `linkedinUrl`, `portfolioUrl`, `summary`, `languages`), `experiences`, `skills`, `certifications`.
    - `public/projects.json`: synced/loaded from `projects.json` (single file in `public/`).
 2. **React UI:** `constants.ts` / components load from the same JSON data (or `vite` imports it), eliminating duplicate CV strings.
-3. **Auto-synced `<noscript>` fallback:** A small Vite build hook injects a concise static HTML summary (bio, key skills, `mailto:`, LinkedIn & Portfolio links) into `dist/index.html` from `public/profile-data.json` so non-JS crawlers also read real content.
+3. **Auto-synced pre-rendered static HTML inside `#root`:** A Vite build hook injects semantic static HTML (bio, projects, experience, skills, certifications, `mailto:`, LinkedIn & Portfolio links) directly inside `<div id="root">` in `dist/index.html` from `public/profile-data.json` so non-JS crawlers and agents read full content before JS hydration replaces `#root`.
 
 ---
 
@@ -73,4 +73,4 @@ Update `nginx-docker.conf` to fix three cross-origin blockers:
 - [x] Local BYOK & headless runtime verification (Playwright + axe-core against mocked OpenAI-compatible SSE): enabling BYOK inside `ChatWidget` ⚙ Settings validates the key, populates ranked models, exercises two-agent delegation (`portfolio_concierge` → `evidence_specialist`) calling grounded `website_list_projects` and `website_get_profile_summary` tools, verifies `Authorization` goes only to the chosen BYOK router, passes WCAG 2.1 AA in light & dark mode, and exposes zero secret/engine globals on `window`. (Note: the Neuro SAN network is BYOK-only with no publisher-funded default router.)
 - [x] Local bridge asset check (Playwright against `vite preview`): `/bridge/action-bridge.html` loads cleanly from a distinct local origin (`127.0.0.1` vs `localhost`) and exposes `bridge/agent-manifest.json`. (CORS/framing headers themselves are served by `nginx-docker.conf` and verified live via `curl -I`.)
 - [ ] Out of scope (closed peer policy): MVP Spec §6.4–6.7 external peer loading is disabled by design (`peer_policy.mode: "closed"`, `allowed_peers: []`, headless `onConsent` declines peers).
-- [x] Deploy & re-check headers (`curl -I`) on `https://tdeak67.com/agent-manifest.json` and `https://tdeak67.com/bridge/action-bridge.html` (re-verify after redeploying these fixes).
+- [ ] Deploy & re-check headers (`curl -I`) on `https://tdeak67.com/agent-manifest.json` and `https://tdeak67.com/bridge/action-bridge.html` (re-verify after redeploying these fixes).

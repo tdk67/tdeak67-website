@@ -1,6 +1,6 @@
 # Tamas Deak — Personal Portfolio & Open Agentic Web Site (`tdeak67.com`)
 
-Personal portfolio and **Open Agentic Web (Profile 0.3)** website for **Tamas Deak**, Senior Solution Consultant & Agentic AI Engineer. The site presents verified career history, projects, technical skills, and certifications, and exposes both:
+Personal portfolio for **Tamas Deak**, Senior Solution Consultant & Agentic AI Engineer. Publishes Open Agentic Web (Profile 0.3) artifacts; the two-agent network runs in the browser with the visitor's own API key (BYOK), and loading external peer networks is disabled (closed peer policy). The site presents verified career history, projects, technical skills, and certifications, and exposes both:
 
 1. A **server-proxied Gemini chat widget** (zero inference key on the client).
 2. A **built-in BYOK ⚙ Settings mode inside the same chat popup**, which validates the visitor's API key, loads ranked models from the provider, and runs the declarative two-agent Open Agentic Web `Engine` headlessly in the browser.
@@ -18,7 +18,7 @@ All content and runtime settings flow from three single-source-of-truth files (`
         │                                 ──▶ server/system_prompt.txt
         │                                 ──▶ public/impressum.html, public/datenschutz.html
         │                                 ──▶ public/robots.txt, public/sitemap.xml
-        ├──▶ vite.config.ts (build hook)  ──▶ index.html (JSON-LD, meta, <noscript>)
+        ├──▶ vite.config.ts (build hook)  ──▶ index.html (JSON-LD, meta, pre-rendered static HTML inside #root)
         ├──▶ React SPA (App, Projects, Experience, Skills, ChatWidget + ByokSettingsPanel)
         │         │
         │         ├── Default: POST /api/chat ──▶ Host Nginx (limit_req) ──▶ server/chat_proxy.py ──▶ Gemini API
@@ -38,7 +38,7 @@ See [docs/architecture.md](docs/architecture.md) for full details on security bo
 ## Key Features
 
 - **Single Source of Truth**: Profile, experiences, skills, and certifications live in `public/profile-data.json`; projects live in `public/projects.json`; site URLs, legal metadata, client/proxy/CLI parameters live in `config.json`.
-- **Auto-Synced Agent, Legal & SEO Artifacts**: `npm run prebuild` validates and generates `public/llms.txt`, `server/system_prompt.txt`, `public/impressum.html`, `public/datenschutz.html`, `public/robots.txt`, and `public/sitemap.xml`, validates `public/tdeak67_portfolio.network.json`, and `vite.config.ts` injects Schema.org JSON-LD, meta tags, and a full `<noscript>` fallback into `dist/index.html` with zero silent fallbacks.
+- **Auto-Synced Agent, Legal & SEO Artifacts**: `npm run prebuild` validates and generates `public/llms.txt`, `server/system_prompt.txt`, `public/impressum.html`, `public/datenschutz.html`, `public/robots.txt`, and `public/sitemap.xml`, validates `public/tdeak67_portfolio.network.json`, and `vite.config.ts` injects Schema.org JSON-LD, meta tags, and pre-rendered static HTML inside `#root` in `dist/index.html` with zero silent fallbacks.
 - **Two-Agent Open Agentic Web Runtime (Headless BYOK-Only inside `ChatWidget`)**: Enabling BYOK in the chat popup's **⚙ Settings** panel validates your key, ranks provider models (`config.json` `byok`), and executes `portfolio_concierge` → `evidence_specialist` headlessly via `/runtime/index.js`, grounded directly in `public/site-actions.js` (zero duplicated tool logic). Note: the declarative network requires a visitor BYOK key (no publisher-funded default router for the network); `/bridge/action-bridge.html` is published separately for external peer agentic sites.
 - **Hardened Server-Side Chat Proxy (`server/chat_proxy.py`)**: Holds the Gemini API key in `.env`, pools connections via a shared `httpx.AsyncClient`, enforces CORS/Origin rules for browser callers, applies a TTL-evicting per-IP token bucket + per-IP daily cap (`30/day`) + global daily quota (`500/day` with 80% warning logs), returns HTTP `502` on upstream failures (without leaking error bodies) and HTTP `503` immediately when concurrency capacity is full (released cleanly via `BackgroundTask`). Accepted trade-off: the single-process in-memory limiter resets on restart, and 17 distinct IPs reaching 30 req/day can exhaust the 500/day global quota.
 - **Privacy, Self-Hosted Fonts & German Legal Compliance**: Self-hosts Latin/Latin-Ext subsets of all 4 `@fontsource` font families (zero requests to `fonts.googleapis.com`), loads no Google Analytics or tracking cookies, and generates `/impressum.html` (§ 5 DDG) and `/datenschutz.html` (GDPR / DSGVO, naming hosting, log retention, BYOK popup providers, and Google Gemini API Art. 44 ff. transfer basis).

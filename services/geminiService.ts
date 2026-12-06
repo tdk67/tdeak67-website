@@ -2,7 +2,6 @@ import appConfig from '../config.json';
 
 const CHAT_ENDPOINT = appConfig.chatClient.endpoint;
 const RECENT_KEY = 'tdeak_chat_recent_context';
-const STREAM_ERROR_SENTINEL = '__CHAT_PROXY_ERROR__';
 
 export class ChatServiceError extends Error {
   status?: number;
@@ -13,8 +12,30 @@ export class ChatServiceError extends Error {
   }
 }
 
+function parseNdjsonFrame(line: string): string | null {
+  const trimmed = line.trim();
+  if (!trimmed) return null;
+  let frame: unknown;
+  try {
+    frame = JSON.parse(trimmed);
+  } catch {
+    throw new ChatServiceError('The AI stream returned a malformed response. Please try again.');
+  }
+  if (!frame || typeof frame !== 'object') {
+    throw new ChatServiceError('The AI stream returned a malformed response. Please try again.');
+  }
+  const record = frame as { t?: unknown; error?: unknown };
+  if (typeof record.error === 'string' && record.error.trim()) {
+    throw new ChatServiceError(record.error);
+  }
+  if (typeof record.t === 'string' && record.t.length > 0) {
+    return record.t;
+  }
+  return null;
+}
+
 /**
- * Stream a chat message through the server-side proxy.
+ * Stream a chat message through the server-side proxy using NDJSON framing.
  * Throws ChatServiceError on transport, HTTP non-2xx, or mid-stream failures
  * so callers never mistake an error message for a valid assistant turn.
  */
@@ -55,14 +76,29 @@ export const sendMessageToGemini = async function* (message: string) {
 
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    if (buffer.includes(STREAM_ERROR_SENTINEL)) {
-      throw new ChatServiceError('The AI stream was interrupted. Please try again.');
+    if (value) {
+      buffer += decoder.decode(value, { stream: !done });
+    } else if (done) {
+      buffer += decoder.decode();
     }
-    if (buffer.length > 0) {
-      yield buffer;
-      buffer = '';
+
+    let newlineIdx = buffer.indexOf('\n');
+    while (newlineIdx !== -1) {
+      const line = buffer.slice(0, newlineIdx);
+      buffer = buffer.slice(newlineIdx + 1);
+      const text = parseNdjsonFrame(line);
+      if (text !== null) {
+        yield text;
+      }
+      newlineIdx = buffer.indexOf('\n');
+    }
+
+    if (done) {
+      const text = parseNdjsonFrame(buffer);
+      if (text !== null) {
+        yield text;
+      }
+      break;
     }
   }
 };
