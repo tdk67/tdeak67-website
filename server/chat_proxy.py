@@ -7,23 +7,23 @@ while sensitive credentials (API_KEY / GEMINI_API_KEY) live in the environment.
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
-from datetime import datetime, timezone
 import json
 import logging
 import os
-from pathlib import Path
 import sys
 import time
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
 
 import httpx
-from starlette.background import BackgroundTask
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 
 logger = logging.getLogger("tdeak67.chat_proxy")
 if not logger.handlers:
@@ -339,7 +339,7 @@ def create_app(
 
         try:
             body = await request.json()
-        except Exception:
+        except Exception:  # noqa: BLE001
             raise HTTPException(status_code=400, detail="invalid JSON")
 
         if not isinstance(body, dict):
@@ -457,7 +457,13 @@ def create_app(
                             continue
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Upstream streaming interrupted: %s", type(exc).__name__)
-                yield json.dumps({"error": "The AI stream was interrupted. Please try again."}, ensure_ascii=False) + "\n"
+                yield (
+                    json.dumps(
+                        {"error": "The AI stream was interrupted. Please try again."},
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
             finally:
                 await cleanup_once()
 

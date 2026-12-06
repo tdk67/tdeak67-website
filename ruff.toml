@@ -1,0 +1,15 @@
+# Ruff lint configuration for the tdeak67.com chat proxy and its tests.
+#
+# Pin an explicit, stable rule set so CI lint results do not drift with
+# upstream ruff defaults. Enable the rules the code is deliberately written
+# against (BLE001 blind-except, E402 module-import) so the corresponding
+# `# noqa` directives are meaningful rather than flagged as unused.
+
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "I", "BLE001", "E402"]
+
+[lint.isort]
+known-first-party = ["chat_proxy"]
